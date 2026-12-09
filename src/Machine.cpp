@@ -5,6 +5,7 @@
 #include <QCryptographicHash>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonArray>
 #include <algorithm>
 
 namespace vc {
@@ -14,6 +15,12 @@ QByteArray SavedState::toJson() const {
     o[QStringLiteral("memory")] = QString::fromLatin1(memory.toBase64());   // as Swift's Codable Data
     o[QStringLiteral("variant")] = variant;
     o[QStringLiteral("firmwareID")] = firmwareId;
+    if (!modeMemory.empty()) {
+        QJsonObject mm;
+        for (const auto &kv : modeMemory)
+            mm[QString::number(kv.first)] = QString::fromLatin1(kv.second.toBase64());
+        o[QStringLiteral("modeMemory")] = mm;
+    }
     return QJsonDocument(o).toJson(QJsonDocument::Compact);
 }
 
@@ -23,7 +30,21 @@ bool SavedState::fromJson(const QByteArray &json, SavedState *out) {
     out->memory = QByteArray::fromBase64(o[QStringLiteral("memory")].toString().toLatin1());
     out->variant = o[QStringLiteral("variant")].toInt();
     out->firmwareId = o[QStringLiteral("firmwareID")].toString();
+    out->modeMemory.clear();
+    const QJsonObject mm = o[QStringLiteral("modeMemory")].toObject();
+    for (auto it = mm.begin(); it != mm.end(); ++it) {
+        const QByteArray d = QByteArray::fromBase64(it.value().toString().toLatin1());
+        if (d.size() == Emulator::kMemorySize) out->modeMemory[it.key().toInt()] = d;
+    }
     return out->memory.size() == Emulator::kMemorySize;
+}
+
+int Machine::nextLoadedModel(int current, const std::vector<int> &images) {
+    if (images.size() <= 1) return 0;
+    auto it = std::find(images.begin(), images.end(), current);
+    if (it == images.end()) return images.front();
+    ++it;
+    return it == images.end() ? images.front() : *it;
 }
 
 void Machine::loadFirmware(const QByteArray &data) {

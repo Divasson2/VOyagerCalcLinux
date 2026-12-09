@@ -73,9 +73,54 @@ private slots:
             for (auto [v, key] : f.keys) QCOMPARE(k.keyFor(v), key);
             QVERIFY(!k.displayName.contains("TEST"));
         }
+        for (const char *c : {"F2F2", "F3F3", "F4F4"}) {          // 0.7.9
+            QVERIFY2(rows.count(c), c);
+            QCOMPARE(rows[c].layout, Emulator::Memory16Layout::Layout206);
+            QVERIFY(rows[c].perModeSlots);
+            QCOMPARE(rows[c].variants, (std::vector<int>{120, 152, 160}));
+            QVERIFY(!rows[c].displayName.contains("TEST"));
+        }
         QVERIFY(rows["C9C9"].keyFor(120) < 0 && rows["ECEC"].keyFor(150) < 0);
         QVERIFY(rows["C9C9"].switchMethod.contains("B/C = 15") && rows["C9C9"].switchMethod.contains("D/E = 15.2") && rows["C9C9"].switchMethod.contains("CHS/7 = 16"));
         QVERIFY(rows["ECEC"].switchMethod.contains("i/PV = 12") && rows["ECEC"].switchMethod.contains("PMT/FV = 15.2"));
+    }
+
+    // 0.7.9: the newest multi builds are recognised and switch with their own memory, and so is a build the catalogue has
+    // never seen (the same image with one padding byte changed): the profile is built from the image itself.
+    void newestMultiBuildsAreRecognisedWithoutWarning_data() {
+        QTest::addColumn<QString>("glob");
+        QTest::addColumn<QString>("code");
+        QTest::addColumn<bool>("patched");
+        for (const char *c : {"F2F2", "F3F3", "F4F4"}) for (bool p : {false, true})
+            QTest::newRow(qPrintable(QString("%1%2").arg(c, p ? " (unseen checksum)" : ""))) << QString("HP12c-Multi-pool206*%1*.bin").arg(c) << QString(c) << p;
+        QTest::newRow("C9C9 final") << QString("HP15c-3ROM-pool206-VMS1-C9C9.bin") << QString("C9C9") << false;
+        QTest::newRow("C9C9 (unseen checksum)") << QString("HP15c-3ROM-pool206-VMS1-C9C9.bin") << QString("C9C9") << true;
+    }
+    void newestMultiBuildsAreRecognisedWithoutWarning() {
+        QFETCH(QString, glob); QFETCH(QString, code); QFETCH(bool, patched);
+        QByteArray fw = vct::firmwareMatching(glob);
+        if (fw.isEmpty()) QSKIP("firmware not in VOYAGERCALC_FIRMWARE_DIR");
+        if (patched) fw[0x1BFEE] = char(fw[0x1BFEE] ^ 0x55);
+        Machine m;
+        m.loadFirmware(fw);
+        m.boot(nullptr);
+        const auto known = m.calc.knownFirmware();
+        QVERIFY(known);
+        if (!patched) QCOMPARE(known->code, code);
+        QVERIFY(!m.calc.firmwareIdentification().contains("Unknown"));
+        QCOMPARE(m.calc.firmwareMemory16Layout(), Emulator::Memory16Layout::Layout206);
+        QVERIFY(m.keepsMemoryOnModelSwitch());
+        const std::vector<int> want = code == "C9C9" ? std::vector<int>{150, 152, 160} : std::vector<int>{120, 152, 160};
+        QCOMPARE(m.images(), want);
+        for (int v : want) { if (m.variant() != v) m.switchModel(v); QCOMPARE(m.variant(), v); }
+        m.switchModel(want.front()); QCOMPARE(m.variant(), want.front());
+        // save, reload into a fresh calculator: the same image, no layout warning
+        const QByteArray mem = m.memory();
+        Machine m2;
+        m2.loadFirmware(fw);
+        m2.boot(nullptr);
+        m2.putMemory(mem);
+        QCOMPARE(m2.memory(), mem);
     }
 
     void profileModelSwitchAndImport_data() {
@@ -233,9 +278,11 @@ private slots:
         };
         const QByteArray ea = vct::firmware206();
         const QByteArray e9 = vct::firmwareEnhanced16();
-        if (!ea.isEmpty()) {
-            Emulator e; e.loadFirmware(patched(ea));
-            QVERIFY(!e.knownFirmware());
+        if (!ea.isEmpty()) {          // 0.7.9: an unseen EAEA-family build is recognised from its image, 206 slots, own mode slots
+            QByteArray other = ea; other[0x1BFEE] = char(other[0x1BFEE] ^ 0x55);
+            Emulator e; e.loadFirmware(other);
+            QVERIFY(e.knownFirmware());
+            QVERIFY(e.knownFirmware()->perModeSlots);
             QCOMPARE(e.firmwareMemory16Layout(), Emulator::Memory16Layout::Layout206);
         }
         VC_REQUIRE(e9, "E9E9");

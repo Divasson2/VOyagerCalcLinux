@@ -31,6 +31,11 @@ static uint8_t *find_fw(const char *dir, const char *a, const char *b, size_t *n
     return r;
 }
 
+static int is_catalogue(const vc_firmware_profile *p) {
+    for (int i = 0; p && i < vc_firmware_profile_count(); i++) if (vc_firmware_profile_at(i) == p) return 1;
+    return 0;
+}
+
 static void one(const char *dir, const char *a, const char *b, int ce, unsigned modes, int expect_layout, int rom_layout) {
     size_t n = 0; uint8_t *d = find_fw(dir, a, b, &n);
     if (!d) { printf("  skip %s%s (not in folder)\n", a, b ? b : ""); return; }
@@ -53,10 +58,13 @@ static void one(const char *dir, const char *a, const char *b, int ce, unsigned 
         if (c) vc_destroy(c);
         d[0x1BFEE] = (uint8_t)(orig + delta);
         c = vc_create();
-        if (vc_load_firmware(c, d, n) != VC_OK || !vc_firmware_known_profile(c)) break;
+        if (vc_load_firmware(c, d, n) != VC_OK || !is_catalogue(vc_firmware_known_profile(c))) break;
     }
     CHECK(vc_firmware_checksum(c) != ce, "%s patched load", a);
-    CHECK(vc_firmware_known_profile(c) == NULL, "%s patched copy still matched a profile", a);
+    CHECK(!is_catalogue(vc_firmware_known_profile(c)), "%s patched copy still matched a catalogue row", a);
+    /* 0.7.9: a multi-mode 206-slot build the catalogue has never seen is recognised from its image */
+    CHECK((vc_firmware_known_profile(c) != NULL) == (rom_layout == VC_MEM16_LAYOUT206 && modes != VC_FW_16C && (modes & VC_FW_16C)),
+          "%s inferred profile %s", a, vc_firmware_known_profile(c) ? vc_firmware_known_profile(c)->display_name : "(none)");
     CHECK(vc_firmware_mem16(c) == rom_layout, "%s ROM-detected layout %d, want %d", a, vc_firmware_mem16(c), rom_layout);
     printf("  %s: CE %02X%02X, %s, ROM fallback %d\n", a, ce, ce, p ? p->display_name : "?", vc_firmware_mem16(c));
     vc_destroy(c);

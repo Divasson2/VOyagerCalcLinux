@@ -60,9 +60,9 @@ private slots:
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, out_.path());
     }
 
-    void catalogueHasFifteenConfirmedRows() {          // 0.7.7: + C9C9 and ECEC (pool206 wrappers)
+    void catalogueHasEighteenConfirmedRows() {          // 0.7.7: + C9C9 and ECEC (pool206 wrappers)
         const auto rows = Emulator::knownFirmwareCatalogue();
-        QCOMPARE(rows.size(), 15u);
+        QCOMPARE(rows.size(), 18u);   // 0.7.9: + F2F2, F3F3, F4F4
         QSet<QString> codes;
         const Emulator::KnownFirmware *eaea = nullptr, *e9 = nullptr, *b3 = nullptr, *e3 = nullptr, *c8 = nullptr, *e8 = nullptr;
         for (const auto &r : rows) {
@@ -107,8 +107,8 @@ private slots:
         QCOMPARE(c8->layout, Emulator::Memory16Layout::Standard);
         QCOMPARE(e8->keyFor(160), 5);
         int keeping = 0;
-        for (const auto &r : rows) if (r.perModeSlots) { ++keeping; QVERIFY(r.code == "E9E9" || r.code == "EAEA" || r.code == "C9C9" || r.code == "ECEC"); }
-        QCOMPARE(keeping, 4);
+        for (const auto &r : rows) if (r.perModeSlots) { ++keeping; QVERIFY(r.code == "E9E9" || r.code == "EAEA" || r.code == "C9C9" || r.code == "ECEC" || r.code == "F2F2" || r.code == "F3F3" || r.code == "F4F4"); }
+        QCOMPARE(keeping, 7);
         QCOMPARE(Emulator::memory16Slots(Emulator::Memory16Layout::Layout206), 206);
         QCOMPARE(Emulator::memory16Slots(Emulator::Memory16Layout::Standard), 29);
         QCOMPARE(Emulator::memory16Slots(Emulator::Memory16Layout::Unsupported), 0);

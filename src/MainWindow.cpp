@@ -307,6 +307,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     connect(calc_, &CalculatorWidget::keyReleased, this, &MainWindow::release);
     connect(calc_, &CalculatorWidget::legendPressed, this, &MainWindow::pressLegend);
     connect(calc_, &CalculatorWidget::latchToggled, this, &MainWindow::toggleLatch);
+    connect(calc_, &CalculatorWidget::badgeClicked, this, &MainWindow::cycleModel);
     connect(inspector_, &InspectorPanel::editComment, this, &MainWindow::editComment);
     connect(inspector_, &InspectorPanel::copyStepsRequested, this, [this](int a, int b, bool manz) { copyProgramSteps(a, b, manz); });
     connect(inspector_, &InspectorPanel::cutStepsRequested, this, [this](int a, int b) { cutProgramSteps(a, b); });
@@ -626,8 +627,9 @@ void MainWindow::startFirmware(const QByteArray &data, const QString &name, bool
     welcome_->setStarting(true);
     stack_->setCurrentWidget(welcome_);
     const QString id = QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex());
-    if (!fw_.id.isEmpty() && fw_.id != id) { clearAllNotes(true); NotesStore::forget(id); }    // 0.6.9: another firmware: nothing of the old notes is left
+    if (!fw_.id.isEmpty() && fw_.id != id) { clearAllNotes(true); NotesStore::forget(id); modeMemory_.clear(); }    // 0.6.9: another firmware: nothing of the old notes is left
     auto saved = StateStore::load(id);
+    modeMemory_ = saved ? saved->modeMemory : std::map<int, QByteArray>{};
     thread_ = new QThread(this);
     worker_ = new EngineWorker;
     worker_->moveToThread(thread_);
@@ -778,7 +780,11 @@ void MainWindow::setPaper(Paper p) {
 void MainWindow::saveStateNow(bool turnBackOn) {
     if (!worker_ || !running_ || !hasMemoryFiles()) return;
     SavedState s;
-    if (worker_->performAndWait([&](Machine &m) { s = m.savedState(turnBackOn); })) StateStore::save(s);
+    if (worker_->performAndWait([&](Machine &m) { s = m.savedState(turnBackOn); })) {
+        modeMemory_[s.variant] = s.memory;
+        s.modeMemory = modeMemory_;
+        StateStore::save(s);
+    }
 }
 
 void MainWindow::closeEvent(QCloseEvent *e) {
@@ -904,6 +910,14 @@ void MainWindow::dropEvent(QDropEvent *e) {
 
 // ---- model chooser, confirmations ------------------------------------------------------------------------------------
 
+void MainWindow::cycleModel() {
+    if (isStock()) return stockUnavailable(QStringLiteral("Switching the model"));
+    if (!(fw_.images.size() > 1 && running_ && !switching_)) return;
+    const int v = Machine::nextLoadedModel(snap_.variant, fw_.images);
+    if (v == 0) return;
+    switchModel(v);
+}
+
 void MainWindow::chooseModel(int v) {
     if (isStock()) return stockUnavailable(QStringLiteral("Switching the model"));
     if (!(fw_.images.size() > 1 && running_ && !switching_) || std::find(fw_.images.begin(), fw_.images.end(), v) == fw_.images.end()) return;
@@ -955,12 +969,29 @@ void MainWindow::confirm(const PendingAction &a) {
 
 void MainWindow::switchModel(int v, std::function<void()> then) {
     if (!worker_) return;
+    const bool keepSlots = !fw_.keepsModeMemory && hasMemoryFiles();
+    QByteArray incoming;
+    if (keepSlots) {
+        QByteArray cur;
+        worker_->performAndWait([&](Machine &m) { cur = m.memory(); });
+        if (cur.size() == Emulator::kMemorySize) modeMemory_[snap_.variant] = cur;
+        auto it = modeMemory_.find(v);
+        if (it != modeMemory_.end()) incoming = it->second;
+    }
     releaseLatchedKeys();
     switching_ = true; updateMenus();
-    worker_->submit(this, [v](Machine &m) { m.switchModel(v); }, [this, then](const QString &err) {
+    worker_->submit(this, [v](Machine &m) { m.switchModel(v); }, [this, then, incoming](const QString &err) {
         switching_ = false;
         if (err.isEmpty()) {
             if (!fw_.keepsModeMemory) clearAllNotes(true);  // Multi/3-ROM and unknown versions: the switch can clear memory, so the notes go too
+            if (!incoming.isEmpty()) {
+                worker_->submit(this, [incoming](Machine &m) { m.putMemory(incoming); }, [this, then](const QString &e) {
+                    if (!e.isEmpty()) showError(e);
+                    saveStateNow(true); if (then) then();
+                    updateMenus();
+                });
+                return;
+            }
             saveStateNow(true); if (then) then();
         }
         else showError(err);

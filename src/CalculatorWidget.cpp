@@ -63,6 +63,32 @@ QRectF CalculatorWidget::toWidget(const Rect4 &r) const {
 
 QRectF CalculatorWidget::glassRect() const { return toWidget(geometry()->lcd); }
 
+QRectF CalculatorWidget::badgeRect() const {
+    if (!geometry()) return {};
+    // Same pixel boxes as PhotoFace.badge, as fractions of the face, grown a little for a click.
+    struct B { int model, pw, ph, x, y, w, h; };
+    static const B k[] = {
+        {12, 2000, 1218, 1739, 82, 148, 148},
+        {15, 2000, 1240, 1740, 113, 148, 147},
+        {16, 2000, 1247, 1741, 116, 149, 147},
+    };
+    const B *b = nullptr;
+    for (const auto &t : k) if (t.model == model_) b = &t;
+    if (!b) return {};
+    Rect4 r{
+        b->x / double(b->pw) - 0.01,
+        b->y / double(b->ph) - 0.03,
+        b->w / double(b->pw) + 0.02,
+        b->h / double(b->ph) + 0.06,
+    };
+    return toWidget(r);
+}
+
+bool CalculatorWidget::badgeContains(const QPointF &pos) const {
+    const QRectF r = badgeRect();
+    return r.isValid() && r.contains(pos);
+}
+
 QRectF CalculatorWidget::keyRect(int code) const {
     return faceModel_->hasKey(code) ? toWidget(faceModel_->keyRect(code)) : QRectF();
 }
@@ -206,7 +232,10 @@ void CalculatorWidget::mousePressEvent(QMouseEvent *e) {
     if (!keysEnabled_) return;
     KeyPart part;
     int c = keyAt(e->position(), &part);
-    if (c < 0) return;
+    if (c < 0) {
+        if (e->button() == Qt::LeftButton && badgeContains(e->position())) emit badgeClicked();
+        return;
+    }
     if (e->button() == Qt::RightButton || (e->button() == Qt::LeftButton && (e->modifiers() & Qt::ControlModifier))) {
         emit latchToggled(c);
         return;
@@ -226,6 +255,7 @@ void CalculatorWidget::mouseMoveEvent(QMouseEvent *e) {
     KeyPart part = KeyPart::Face;
     int c = keyAt(e->position(), &part);
     if (c != hoverCode_ || part != hoverPart_) { hoverCode_ = c; hoverPart_ = part; update(); }
+    setCursor((c < 0 && badgeContains(e->position())) ? Qt::PointingHandCursor : Qt::ArrowCursor);
 }
 
 bool CalculatorWidget::event(QEvent *e) {

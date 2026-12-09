@@ -233,6 +233,39 @@ private slots:
         QVERIFY(Model::hp15c().keyForShortcut(ret));
         QCOMPARE(Model::hp15c().keyForShortcut(ret)->code, int(Machine::keyENTER));
     }
+    void nextLoadedModelCyclesAndSkips() {
+        QCOMPARE(Machine::nextLoadedModel(120, {120, 152, 160}), 152);
+        QCOMPARE(Machine::nextLoadedModel(152, {120, 152, 160}), 160);
+        QCOMPARE(Machine::nextLoadedModel(160, {120, 152, 160}), 120);
+        QCOMPARE(Machine::nextLoadedModel(150, {150, 152, 160}), 152);
+        QCOMPARE(Machine::nextLoadedModel(160, {150, 152, 160}), 150);
+        QCOMPARE(Machine::nextLoadedModel(160, {160, 152}), 152);
+        QCOMPARE(Machine::nextLoadedModel(152, {160, 152}), 160);
+        QCOMPARE(Machine::nextLoadedModel(120, {150, 152, 160}), 150);
+        QCOMPARE(Machine::nextLoadedModel(120, {120}), 0);
+        QCOMPARE(Machine::nextLoadedModel(120, {}), 0);
+    }
+    void savedStateModeMemoryIsOptional() {
+        SavedState s;
+        s.memory = QByteArray(Emulator::kMemorySize, 1);
+        s.variant = 120;
+        s.firmwareId = QStringLiteral("abc");
+        SavedState out;
+        QVERIFY(SavedState::fromJson(s.toJson(), &out));
+        QCOMPARE(out.variant, 120);
+        QVERIFY(out.modeMemory.empty());
+        s.modeMemory[120] = QByteArray(Emulator::kMemorySize, 3);
+        s.modeMemory[160] = QByteArray(Emulator::kMemorySize, 4);
+        QVERIFY(SavedState::fromJson(s.toJson(), &out));
+        QCOMPARE(out.modeMemory[120].at(0), char(3));
+        QCOMPARE(out.modeMemory[160].at(0), char(4));
+        // a file written before this field still loads
+        QByteArray json = s.toJson();
+        json.replace("modeMemory", "modeMemoryUnused");
+        SavedState old;
+        QVERIFY(SavedState::fromJson(json, &old));
+        QVERIFY(old.modeMemory.empty());
+    }
 };
 
 QTEST_GUILESS_MAIN(TstMachine)

@@ -39,7 +39,7 @@ static const vc_firmware_profile *by_code(int ce) {
 }
 
 static void catalogue(void) {
-    static const int codes[] = {0x0E, 0xBA, 0xB3, 0xB4, 0xB5, 0xB7, 0xC8, 0xE3, 0xE5, 0xE6, 0xE8, 0xE9, 0xEA, 0xC9, 0xEC};
+    static const int codes[] = {0x0E, 0xBA, 0xB3, 0xB4, 0xB5, 0xB7, 0xC8, 0xE3, 0xE5, 0xE6, 0xE8, 0xE9, 0xEA, 0xC9, 0xEC, 0xF2, 0xF3, 0xF4};
     enum { ROWS = (int)(sizeof codes / sizeof codes[0]) };
     int i, seen[256];
     memset(seen, 0, sizeof seen);
@@ -106,7 +106,7 @@ static void catalogue(void) {
     }
     for (i = 0; i < ROWS; i++) {
         int ce = vc_firmware_profile_at(i)->checksum;
-        if (ce != 0xE9 && ce != 0xEA && ce != 0xC9 && ce != 0xEC) CHECK(!vc_firmware_profile_at(i)->per_mode_slots, "%02X should not keep mode memory", ce);
+        if (ce != 0xE9 && ce != 0xEA && ce != 0xC9 && ce != 0xEC && ce != 0xF2 && ce != 0xF3 && ce != 0xF4) CHECK(!vc_firmware_profile_at(i)->per_mode_slots, "%02X should not keep mode memory", ce);
     }
     CHECK(strstr(by_code(0xB3)->notes, "alias") != NULL, "B3 note");
 }

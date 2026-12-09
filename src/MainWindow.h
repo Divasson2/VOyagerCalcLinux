@@ -14,6 +14,7 @@
 #include "BackWindow.h"
 #include "Manz15C.h"
 #include "ProgramText.h"
+#include <map>
 #include <deque>
 #include "usb/CalculatorLink.h"
 #include "usb/HidTransport.h"
@@ -137,6 +138,7 @@ public:
 
     // model, memory, notes
     void chooseModel(int variant);
+    void cycleModel();                                // 12/15/16 badge: next loaded model, no dialog
     void confirm(const PendingAction &a);
     void openMemory();
     void openMemoryFile(const QString &path);
@@ -272,6 +274,7 @@ private:
     bool running_ = false, starting_ = false, switching_ = false, rememberAfterBoot_ = false;
     QString pendingName_;
     FirmwareDetails fw_;
+    std::map<int, QByteArray> modeMemory_;            // per-model 2 KB images when firmware would clear memory
     QString firmwareName_;
     QByteArray firmwareData_;
     DisplaySnapshot snap_;

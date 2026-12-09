@@ -165,7 +165,7 @@ static const vc_firmware_profile FIRMWARE_CATALOG[] = {
 #include "firmware_catalog.def"
 };
 #undef FW
-static const vc_firmware_profile *match_known_profile(const vc_calc *c);
+static const vc_firmware_profile *match_known_profile(vc_calc *c);
 int vc_firmware_profile_count(void) { return (int)(sizeof FIRMWARE_CATALOG / sizeof FIRMWARE_CATALOG[0]); }
 const vc_firmware_profile *vc_firmware_profile_at(int i) {
     return i >= 0 && i < vc_firmware_profile_count() ? &FIRMWARE_CATALOG[i] : NULL;
@@ -181,6 +181,8 @@ struct vc_calc {
     int model, family, variant, ext16, runner_ok;
     int mem16_override;
     const vc_firmware_profile *profile;
+    vc_firmware_profile inferred;      /* 0.7.9: profile built from the image itself when no catalogue row matches */
+    char inferred_name[96], inferred_notes[320];
     uint32_t paint;
     int checksum;            /* CE checksum shown by the calculator (XYXY -> XY), -1 if the image is too short */
     uint32_t stripped;       /* bytes dropped from the front of the file (a full flash dump) */
@@ -495,7 +497,8 @@ int vc_load_firmware(vc_calc *c, const uint8_t *data, size_t len) {
                           m16 == VC_MEM16_STD ? " (16C: standard memory)" : "";
         snprintf(c->info, sizeof c->info, "%s%s%s", base, e16, loose && c->family != VC_MODEL_NONE ? " (recognised by its structure, not a tested build)" : "");
     }
-    if (c->profile) snprintf(c->info, sizeof c->info, "%s (CE %02X%02X, known firmware)", c->profile->display_name, c->checksum, c->checksum);
+    if (c->profile) snprintf(c->info, sizeof c->info, "%s (CE %02X%02X, %s)", c->profile->display_name, c->checksum, c->checksum,
+                             c->profile == &c->inferred ? "recognised from the image" : "known firmware");
     c->engine = -1;
     if (c->family == VC_FAMILY_STOCK && !stock_runnable(c)) {
         snprintf(c->err, sizeof c->err, "This is HP calculator firmware in the original HP layout (checksum %s, contains the %s ROM). VoyagerCalc runs the original "
@@ -562,7 +565,34 @@ int vc_firmware_images(const vc_calc *c, int *variants, int max) {
     return n;
 }
 const vc_firmware_profile *vc_firmware_known_profile(const vc_calc *c) { return c ? c->profile : NULL; }
-static const vc_firmware_profile *match_known_profile(const vc_calc *c) {
+/* 0.7.9: a multi-mode firmware that is not in the catalogue (a newer build of a family already supported) is
+ * recognised from the image itself instead of by its checksum: the ROMs it embeds give the mode set, and the
+ * 16C ROM's floor constants give the 206-slot pool. Every 206-slot multi build (C9C9, ECEC, F2F2, F3F3, F4F4, ...)
+ * has the same selector menu (service menu 4: keys 1 / 3 / 5) and keeps one SRAM slot per mode, so those facts are
+ * not looked up by name. Anything that does not show all of that stays unknown, exactly as before (never guessed). */
+static const vc_firmware_profile *infer_profile(vc_calc *c, unsigned modes) {
+    const unsigned has16 = modes & VC_FW_16C;
+    const char *base;
+    int k12 = -1, k150 = -1, k152 = -1, k160 = -1;
+    if (!has16 || vc_firmware_mem16(c) != VC_MEM16_LAYOUT206) return NULL;
+    if (modes == (VC_FW_12C | VC_FW_152 | VC_FW_16C)) { base = "HP-12C Multi pool206"; k12 = 1; k152 = 3; k160 = 5; }
+    else if (modes == (VC_FW_150 | VC_FW_152 | VC_FW_16C)) { base = "HP-15C CE 3-ROM pool206"; k150 = 1; k152 = 3; k160 = 5; }
+    else if (modes == (VC_FW_152 | VC_FW_16C)) { base = "HP-16C Enhanced"; k152 = 3; k160 = 1; }
+    else return NULL;
+    snprintf(c->inferred_name, sizeof c->inferred_name, "%s %02X%02X", base, c->checksum & 255, c->checksum & 255);
+    snprintf(c->inferred_notes, sizeof c->inferred_notes,
+             "Recognised from the firmware image (its ROMs and 206-slot 16C pool), not from the built-in list, so a newer build of this family works without an update. "
+             "Separate SRAM mode slots; 16C: 206-slot / 1442-byte pool. USB sees only the live mode.");
+    c->inferred.checksum = c->checksum; c->inferred.display_name = c->inferred_name; c->inferred.modes = modes;
+    c->inferred.mem16_layout = VC_MEM16_LAYOUT206; c->inferred.per_mode_slots = 1; c->inferred.switch_menu = 4;
+    c->inferred.key120 = k12; c->inferred.key150 = k150; c->inferred.key152 = k152; c->inferred.key160 = k160;
+    c->inferred.switch_method = modes == (VC_FW_152 | VC_FW_16C)
+        ? "OFF; hold g + ENTER, press ON, release; 4; B/C = 16, D/E = 15.2."
+        : "OFF; hold g + ENTER, press ON, release; 4; first key = 12 / 15, third = 15.2, fifth = 16 (top-row positions 2/3, 4/5, 6/7); ON leaves.";
+    c->inferred.notes = c->inferred_notes; c->inferred.sources = "image analysis";
+    return &c->inferred;
+}
+static const vc_firmware_profile *match_known_profile(vc_calc *c) {
     int variants[4], n = vc_firmware_images(c, variants, 4), j, i;
     unsigned modes = 0;
     if (!c || c->checksum < 0 || c->family == VC_FAMILY_STOCK || n <= 0) return NULL;
@@ -570,7 +600,7 @@ static const vc_firmware_profile *match_known_profile(const vc_calc *c) {
         modes |= variants[j] == 120 ? VC_FW_12C : variants[j] == 150 ? VC_FW_150 : variants[j] == 152 ? VC_FW_152 : variants[j] == 160 ? VC_FW_16C : 0;
     for (i = 0; i < vc_firmware_profile_count(); i++)
         if (FIRMWARE_CATALOG[i].checksum == c->checksum && FIRMWARE_CATALOG[i].modes == modes) return &FIRMWARE_CATALOG[i];
-    return NULL;
+    return infer_profile(c, modes);
 }
 int vc_model_variant(const vc_calc *c) { if (!c) return 0; update_active_model((vc_calc *)c); return c->variant ? c->variant : c->model * 10; }
 int vc_model(const vc_calc *c) { if (!c) return 0; update_active_model((vc_calc *)c); return c->model; }

@@ -4,7 +4,7 @@
 # VoyagerCalc for Linux: Qt 6 front end around the C emulator core in core/.
 # Build:  cmake -S . -B build -G Ninja [-DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/gcc_64] && cmake --build build
 cmake_minimum_required(VERSION 3.21)
-project(VoyagerCalc VERSION 0.7.8 LANGUAGES C CXX)
+project(VoyagerCalc VERSION 0.7.9 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -59,7 +59,7 @@ foreach(f LcdPainter CalculatorWidget InspectorPanel BackWindow ProgramInfoDialo
 endforeach()
 add_library(voyagerui STATIC ${UI_SOURCES})
 # A development build can say e.g. "0.7.9-dev" (About, --version) with -DVC_VERSION_SUFFIX=-dev; releases leave it empty.
-set(VC_VERSION_SUFFIX "" CACHE STRING "Text after the version number (\"-dev\" for development builds, empty for a release)")
+set(VC_VERSION_SUFFIX "-dev" CACHE STRING "Text after the version number (\"-dev\" for development builds, empty for a release)")
 target_compile_definitions(voyagerlogic PUBLIC VOYAGERCALC_VERSION="${PROJECT_VERSION}${VC_VERSION_SUFFIX}")
 target_link_libraries(voyagerui PUBLIC voyagerlogic Qt6::Widgets)
 

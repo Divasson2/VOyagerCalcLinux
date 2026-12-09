@@ -18,6 +18,7 @@ struct SavedState {
     QByteArray memory;       // 2 KB VoyagerSave image
     int variant = 0;         // 120 / 150 / 152 / 160: which ROM was running
     QString firmwareId;      // SHA-256 of the firmware file it belongs to
+    std::map<int, QByteArray> modeMemory;  // per-model images kept by the app when firmware would clear memory
     QByteArray toJson() const;
     static bool fromJson(const QByteArray &json, SavedState *out);
 };
@@ -35,6 +36,9 @@ public:
     int family() const { return family_; }
     const std::vector<int> &images() const { return images_; }
     bool canSwitchModel() const { return images_.size() > 1; }
+    /// Next calculator image after current in firmware order (12C, then 15C, then 16C, then 12C),
+    /// skipping images not in the list. 0 when there is no other image to switch to.
+    static int nextLoadedModel(int current, const std::vector<int> &images);
     unsigned capabilities() const { return calc.capabilities(); }
     bool hasCapability(unsigned c) const { return capabilities() & c; }
     int model() const { return calc.model(); }

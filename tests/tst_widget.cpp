@@ -141,6 +141,23 @@ private slots:
         QVERIFY(!w.showKeyHelp());
         w.setShowKeyHelp(true); QVERIFY(w.showKeyHelp());
     }
+    void badgeIsClickableAndMissesKeys() {
+        for (int id : {12, 15, 16}) {
+            CalculatorWidget w; w.setModelId(id); w.resize(900, 560); w.show();
+            const QRectF b = w.badgeRect();
+            QVERIFY2(b.isValid() && b.width() > 4 && b.height() > 4, qPrintable(QString("model %1 badge").arg(id)));
+            KeyPart part;
+            QCOMPARE(w.keyAt(b.center(), &part), -1);
+            QVERIFY(w.badgeContains(b.center()));
+            for (int i = 0; i <= 10; i++) for (int j = 0; j <= 10; j++) {         // no point of the badge is any key
+                const QPointF p(b.left() + b.width() * i / 10.0, b.top() + b.height() * j / 10.0);
+                QVERIFY2(w.keyAt(p, &part) < 0, qPrintable(QString("model %1 point %2,%3 is a key").arg(id).arg(p.x()).arg(p.y())));
+            }
+            QSignalSpy spy(&w, &CalculatorWidget::badgeClicked);
+            QTest::mouseClick(&w, Qt::LeftButton, Qt::NoModifier, b.center().toPoint());
+            QCOMPARE(spy.count(), 1);
+        }
+    }
 };
 QTEST_MAIN(TstWidget)
 #include "tst_widget.moc"

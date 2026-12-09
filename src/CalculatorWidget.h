@@ -45,6 +45,9 @@ public:
     QRectF glassRect() const;                         // the LCD window, in widget pixels
     /// The key and part under a widget point (code -1: none).
     int keyAt(const QPointF &pos, KeyPart *part = nullptr) const;
+    /// The 12/15/16 model badge on the photo, in widget pixels (empty if unknown).
+    QRectF badgeRect() const;
+    bool badgeContains(const QPointF &pos) const;
     QRectF keyRect(int code) const;                   // the cap, in widget pixels
     QRectF zoneRect(int code, KeyPart part) const;    // a zone of a key, in widget pixels
     QString helpFor(int code, KeyPart part) const;
@@ -61,6 +64,7 @@ signals:
     void legendPressed(int code, int shift);          // a click on the gold (31) or blue (32) legend
     void keyReleased(int code);
     void latchToggled(int code);                      // right-click / Ctrl-click: hold the key down
+    void badgeClicked();                              // a click on the 12/15/16 model badge: cycle model
 
 protected:
     void paintEvent(QPaintEvent *) override;
