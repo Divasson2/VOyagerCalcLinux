@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>VoyagerCalc 0.7.8 User Manual</title>
+<title>VoyagerCalc 0.7.9 User Manual</title>
 <link rel="stylesheet" href="manual.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="cover-top">
     <div class="brand">The Calculator Store · thecalculatorstore.com</div>
     <h1>VoyagerCalc</h1>
-    <div class="subtitle">User Manual · Version 0.7.8</div>
+    <div class="subtitle">User Manual · Version 0.7.9</div>
     <div class="tagline">Desktop emulator for the HP-16C CE and HP-15C CE Voyager calculators<br>(and the HP-12C CE) — runs the firmware of your own calculator</div>
   </div>
   <img class="cover-img" src="img/voyagercalc-16c-web.jpg" alt="VoyagerCalc running the HP-16C">
@@ -20,7 +20,7 @@
     <span>macOS</span><span>Windows 10/11 x64 · arm64</span><span>Linux x86_64 · arm64</span>
   </div>
   <div class="cover-foot">
-    Free software, MIT licence · Version 0.7.8, November 2026<br>
+    Free software, MIT licence · Version 0.7.9, December 2026<br>
     Calculator photographs (front and back) by Warren Young<br>
     <span class="small">Not affiliated with, endorsed by or sponsored by HP Inc. “HP” and the calculator model names belong to their owners.</span>
   </div>
@@ -35,7 +35,7 @@
 <!-- ============ 1 INTRO ============ -->
 <h1 id="intro">1. Introduction</h1>
 <p><b>VoyagerCalc</b> is a free desktop application, published by The Calculator Store, that puts an HP Voyager calculator on your computer screen. It does not imitate the calculator with its own maths: it <b>emulates the ARM chip</b> inside the HP Collector’s Edition (CE) calculators and runs the <b>firmware file of your own calculator</b> on it. The calculator on screen therefore behaves exactly as that firmware does.</p>
-<p>Version 0.7.8 supports the <b>HP-16C CE</b> (computer scientist / programmer’s calculator) and the <b>HP-15C CE</b> (scientific calculator), and also the <b>HP-12C CE</b> (financial calculator), which this manual mentions only where it behaves differently.</p>
+<p>Version 0.7.9 supports the <b>HP-16C CE</b> (computer scientist / programmer’s calculator) and the <b>HP-15C CE</b> (scientific calculator), and also the <b>HP-12C CE</b> (financial calculator), which this manual mentions only where it behaves differently.</p>
 
 <h3>What you can do with it</h3>
 <ul>
@@ -53,7 +53,13 @@
 
 <div class="warn"><b>Hardware verification.</b> USB reading and writing with a real calculator has been checked by the author on Linux and Windows 11 ARM (with a real HP-15C). The <b>Windows x64 build has not been tested on real x64 hardware</b>. Automated test results and remaining limitations are listed in the release preparation report. Please report problems on the GitHub project.</div>
 
-<h3>What's new in 0.7.8</h3>
+<h3>What's new in 0.7.9</h3>
+<ul>
+  <li><b>Click the 12/15/16 logo to switch the calculator model.</b> On a multi-model firmware, clicking the model badge (the small 12C / 15C / 16C plate at the top right of the calculator) switches to the next calculator image of that firmware (12C ▸ 15C ▸ 16C ▸ 12C, or the images the firmware has). There is no dialog and no drop-down. The logo is a click area of its own, separate from the keys, so a click on it never presses a key. The <span class="menu">Model</span> menu still works as before.</li>
+  <li><b>Each model keeps its own memory.</b> Switching with the logo keeps the programs, registers and settings of each model: switching back brings them back. Firmware builds with separate memory for each mode (the 206-slot multi builds) keep this themselves; for firmware whose own switch clears memory, VoyagerCalc keeps each model’s memory for you.</li>
+  <li><b>Newer multi-model firmware builds are recognised.</b> The HP-12C Multi builds <b>F2F2</b>, <b>F3F3</b> and <b>F4F4</b> are known, and a later build of the same kind is recognised from the image itself instead of from a fixed list, so it loads, runs, saves and reloads without an “Unknown firmware” warning. As before, no firmware is included: you supply the firmware file of your own calculator.</li>
+</ul>
+<h3>What was new in 0.7.8</h3>
 <ul>
   <li><b>Program editing on the HP-15C and HP-16C</b> (stock and 206 slots): select program steps in <i>Registers &amp; Program</i> and <b>Copy</b>, <b>Cut</b>, <b>Delete</b> or <b>Paste After Step</b>; <b>Copy as HP-15C Simulator Text</b>. See <a href="#editing">chapter 8</a>.</li>
   <li><b>Paste Program Text</b> window: paste or type a listing (VoyagerCalc’s own copied steps, <i>Export Listing as Text</i>, HP-15C Simulator <code>.15c</code> files, listings with keycodes, or key names only). Every line is checked before anything is keyed in, with the line number of any error and a <i>Choose…</i> list where a key name fits more than one step. A memory gauge shows whether the result fits.</li>
@@ -96,23 +102,23 @@
 <p class="small">Earlier changes, briefly: 0.7.2 added <code>.15c</code> program import/export and a new 16C face; 0.7.1 added the Matrix Editor, Paste/Copy Matrix, <i>Click f/g Labels</i>, <i>Key Click Sound</i>, real-time-only speed (Turbo mode removed; program speed now matches a real 15C CE) and 16C memory-file layout checks; 0.7.0 was the first Linux and Windows release with the inspector, PDF documentation export, memory files and the USB link.</p>
 
 <h3>About this manual</h3>
-<p>This manual describes VoyagerCalc 0.7.8 as found in its README, installation guides and source code for the 0.7.8 release (November 2026). Menu names are given as <span class="menu">Menu ▸ Item</span>. Shortcuts are written for Windows/Linux as <kbd>Ctrl</kbd>; on macOS use <kbd>⌘</kbd> instead. Operating the calculators themselves (RPN, programming, matrix and integer functions) is covered by HP’s owner’s handbooks for the HP-15C and HP-16C and is not repeated here.</p>
+<p>This manual describes VoyagerCalc 0.7.9 as found in its README, installation guides and source code for the 0.7.9 release (December 2026). Menu names are given as <span class="menu">Menu ▸ Item</span>. Shortcuts are written for Windows/Linux as <kbd>Ctrl</kbd>; on macOS use <kbd>⌘</kbd> instead. Operating the calculators themselves (RPN, programming, matrix and integer functions) is covered by HP’s owner’s handbooks for the HP-15C and HP-16C and is not repeated here.</p>
 
 <!-- ============ 2 REQUIREMENTS ============ -->
 <h1 id="req">2. System requirements</h1>
 <table class="grid">
 <thead><tr><th>Platform</th><th>Requirement</th><th>Download</th></tr></thead>
 <tbody>
-<tr><td><b>macOS</b></td><td>macOS 14 (Sonoma) or newer.<span class="fn">From the app’s deployment target (macOS 14.0) in the source.</span></td><td><code>VoyagerCalc-0.7.8-macOS.dmg</code> or <code>…-macOS.zip</code></td></tr>
-<tr><td><b>Windows</b></td><td>Windows 10 or 11, 64-bit. <b>x64</b> build for Intel/AMD PCs (also runs on Windows on ARM, more slowly, through emulation); <b>arm64</b> build for Windows on ARM (for example Windows 11 in Parallels on an Apple Silicon Mac). No administrator rights needed.</td><td><code>VoyagerCalc-0.7.8-windows-x64-setup.exe</code> / <code>…-x64.zip</code><br><code>VoyagerCalc-0.7.8-windows-arm64-setup.exe</code> / <code>…-arm64.zip</code></td></tr>
-<tr><td><b>Linux</b></td><td>64-bit desktop, <b>Debian 13 / Ubuntu 24.04 or newer</b>, x86_64 (Intel/AMD) or arm64. Qt 6.8 is bundled: no other software has to be installed.</td><td><code>VoyagerCalc-0.7.8-linux-x86_64.tar.gz</code><br><code>VoyagerCalc-0.7.8-linux-arm64.tar.gz</code></td></tr>
+<tr><td><b>macOS</b></td><td>macOS 14 (Sonoma) or newer.<span class="fn">From the app’s deployment target (macOS 14.0) in the source.</span></td><td><code>VoyagerCalc-0.7.9-macOS.dmg</code> or <code>…-macOS.zip</code></td></tr>
+<tr><td><b>Windows</b></td><td>Windows 10 or 11, 64-bit. <b>x64</b> build for Intel/AMD PCs (also runs on Windows on ARM, more slowly, through emulation); <b>arm64</b> build for Windows on ARM (for example Windows 11 in Parallels on an Apple Silicon Mac). No administrator rights needed.</td><td><code>VoyagerCalc-0.7.9-windows-x64-setup.exe</code> / <code>…-x64.zip</code><br><code>VoyagerCalc-0.7.9-windows-arm64-setup.exe</code> / <code>…-arm64.zip</code></td></tr>
+<tr><td><b>Linux</b></td><td>64-bit desktop, <b>Debian 13 / Ubuntu 24.04 or newer</b>, x86_64 (Intel/AMD) or arm64. Qt 6.8 is bundled: no other software has to be installed.</td><td><code>VoyagerCalc-0.7.9-linux-x86_64.tar.gz</code><br><code>VoyagerCalc-0.7.9-linux-arm64.tar.gz</code></td></tr>
 </tbody></table>
 <p><b>Also needed:</b></p>
 <ul>
   <li>The <b>firmware file</b> (<code>.bin</code>, about 112 KB) for your calculator: official HP firmware or one of the test / extended firmware builds (see <a href="#firmware">chapter 12</a>).</li>
   <li><i>Optional:</i> your real HP-12C/15C/16C CE and a USB cable, to transfer memory between the calculator and the app. On Windows no driver is needed (the standard Windows HID driver is used); on Linux the installer adds a small udev rule.</li>
 </ul>
-<p>All downloads are attached to the GitHub release <b>v0.7.8</b>:<br><a href="https://github.com/Divasson2/VOyagerCalcLinux/releases/tag/v0.7.8">github.com/Divasson2/VOyagerCalcLinux/releases/tag/v0.7.8</a></p>
+<p>All downloads are attached to the GitHub release <b>v0.7.9</b>:<br><a href="https://github.com/Divasson2/VOyagerCalcLinux/releases/tag/v0.7.9">github.com/Divasson2/VOyagerCalcLinux/releases/tag/v0.7.9</a></p>
 
 <!-- ============ 3 INSTALL ============ -->
 <h1 id="install">3. Installation</h1>
@@ -122,15 +128,15 @@
 <table class="grid">
 <thead><tr><th>System</th><th>Command (run in the download folder)</th></tr></thead>
 <tbody>
-<tr><td>Linux</td><td><code>sha256sum -c --ignore-missing SHA256SUMS</code><br>Expected output: <code>VoyagerCalc-0.7.8-linux-x86_64.tar.gz: OK</code></td></tr>
-<tr><td>macOS (Terminal)</td><td><code>shasum -a 256 -c --ignore-missing SHA256SUMS</code><br>or <code>shasum -a 256 VoyagerCalc-0.7.8-macOS.dmg</code> and compare by eye</td></tr>
-<tr><td>Windows (PowerShell)</td><td><code>Get-FileHash .\VoyagerCalc-0.7.8-windows-x64-setup.exe -Algorithm SHA256</code><br>then compare the hash (case does not matter) with the line in <code>SHA256SUMS</code></td></tr>
+<tr><td>Linux</td><td><code>sha256sum -c --ignore-missing SHA256SUMS</code><br>Expected output: <code>VoyagerCalc-0.7.9-linux-x86_64.tar.gz: OK</code></td></tr>
+<tr><td>macOS (Terminal)</td><td><code>shasum -a 256 -c --ignore-missing SHA256SUMS</code><br>or <code>shasum -a 256 VoyagerCalc-0.7.9-macOS.dmg</code> and compare by eye</td></tr>
+<tr><td>Windows (PowerShell)</td><td><code>Get-FileHash .\VoyagerCalc-0.7.9-windows-x64-setup.exe -Algorithm SHA256</code><br>then compare the hash (case does not matter) with the line in <code>SHA256SUMS</code></td></tr>
 </tbody></table>
 <p>The checksums of each release are published in its <code>SHA256SUMS</code> file (see <a href="#appendix-sums">Appendix A</a>). If a checksum does not match, delete the file and download it again.</p>
 
 <h2 id="install-mac">3.2 macOS</h2>
 <ol>
-  <li>Download <code>VoyagerCalc-0.7.8-macOS.dmg</code> (or the <code>.zip</code>) from the release page.</li>
+  <li>Download <code>VoyagerCalc-0.7.9-macOS.dmg</code> (or the <code>.zip</code>) from the release page.</li>
   <li>Open the <code>.dmg</code> and drag <b>VoyagerCalc</b> into your <b>Applications</b> folder (from the <code>.zip</code>: double-click to unpack, then move the app to Applications).</li>
   <li>Start VoyagerCalc from Applications or Launchpad.</li>
 </ol>
@@ -140,21 +146,21 @@
 <p><b>Choose the build:</b> <b>arm64</b> for a Windows-on-ARM computer, <b>x64</b> for an Intel/AMD PC.</p>
 <h3>Option A – installer (easiest)</h3>
 <ol>
-  <li>Double-click <code>VoyagerCalc-0.7.8-windows-x64-setup.exe</code> (or <code>…-arm64-setup.exe</code>).</li>
+  <li>Double-click <code>VoyagerCalc-0.7.9-windows-x64-setup.exe</code> (or <code>…-arm64-setup.exe</code>).</li>
   <li>It installs <b>for your user only</b> and needs <b>no administrator rights</b>. The program goes to <code>%LOCALAPPDATA%\Programs\VoyagerCalc</code>.</li>
   <li>The installer adds a Start menu folder <b>VoyagerCalc</b> with <i>VoyagerCalc</i>, <i>VoyagerCalc USB Test</i> and <i>Uninstall VoyagerCalc</i>.</li>
 </ol>
 <h3>Option B – portable zip (no installation)</h3>
 <ol>
-  <li>Right-click <code>VoyagerCalc-0.7.8-windows-x64.zip</code> (or <code>…-arm64.zip</code>) and choose <b>Extract All…</b>.</li>
+  <li>Right-click <code>VoyagerCalc-0.7.9-windows-x64.zip</code> (or <code>…-arm64.zip</code>) and choose <b>Extract All…</b>.</li>
   <li>Open the extracted folder and double-click <code>VoyagerCalc.exe</code>.</li>
 </ol>
 <p>The Windows programs and installers are code-signed with Azure Artifact Signing. If SmartScreen still shows a warning, see <a href="#ts-win">Troubleshooting</a>.</p>
 
 <h2 id="install-linux">3.4 Linux</h2>
 <ol>
-  <li><b>Download</b> the tarball for your computer: <code>VoyagerCalc-0.7.8-linux-x86_64.tar.gz</code> (Intel/AMD) or <code>…-linux-arm64.tar.gz</code> (ARM).</li>
-  <li><b>Unpack</b> it (right-click ▸ Extract, or <code>tar xzf VoyagerCalc-0.7.8-linux-*.tar.gz</code>).</li>
+  <li><b>Download</b> the tarball for your computer: <code>VoyagerCalc-0.7.9-linux-x86_64.tar.gz</code> (Intel/AMD) or <code>…-linux-arm64.tar.gz</code> (ARM).</li>
+  <li><b>Unpack</b> it (right-click ▸ Extract, or <code>tar xzf VoyagerCalc-0.7.9-linux-*.tar.gz</code>).</li>
   <li>In the new folder, run <code>./install.sh</code> as your <b>normal user</b> (not with <code>sudo</code>; it asks for the password itself when needed).
     <ul>
       <li>It checks that the package matches your CPU (x86_64 or arm64) and that the program can start on your system.</li>
@@ -478,7 +484,7 @@
 <!-- ============ 12 TROUBLESHOOTING ============ -->
 <h1 id="trouble">13. Troubleshooting</h1>
 <h2 id="ts-mac">13.1 macOS – Gatekeeper</h2>
-<p>The 0.7.8 Mac app is Developer ID signed, notarized and stapled, so macOS should open it normally. If macOS still refuses to open it:</p>
+<p>The 0.7.9 Mac app is Developer ID signed, notarized and stapled, so macOS should open it normally. If macOS still refuses to open it:</p>
 <ul>
   <li>Make sure you downloaded it from the official GitHub release and that its checksum matches <code>SHA256SUMS</code> (<a href="#verify">3.1</a>).</li>
   <li>Move the app into <b>Applications</b> before opening it.</li>
@@ -553,13 +559,13 @@
 <h3>Project</h3>
 <ul>
   <li>Linux / Windows source and all releases: <a href="https://github.com/Divasson2/VOyagerCalcLinux">github.com/Divasson2/VOyagerCalcLinux</a></li>
-  <li>Release 0.7.8: <a href="https://github.com/Divasson2/VOyagerCalcLinux/releases/tag/v0.7.8">github.com/Divasson2/VOyagerCalcLinux/releases/tag/v0.7.8</a></li>
+  <li>Release 0.7.9: <a href="https://github.com/Divasson2/VOyagerCalcLinux/releases/tag/v0.7.9">github.com/Divasson2/VOyagerCalcLinux/releases/tag/v0.7.9</a></li>
   <li>Mac app source: <a href="https://github.com/Divasson2/VoyagerCalc">github.com/Divasson2/VoyagerCalc</a></li>
   <li>Report a problem: GitHub issues on the project page (attach the USB self-test output or USB log for USB problems).</li>
 </ul>
 
 <!-- ============ APPENDIX ============ -->
-<h1 id="appendix-sums">Appendix A. SHA-256 checksums of release 0.7.8</h1>
+<h1 id="appendix-sums">Appendix A. SHA-256 checksums of release 0.7.9</h1>
 <p>Every release comes with a <code>SHA256SUMS</code> file on its release page, which lists the checksum of each download. Always use the <code>SHA256SUMS</code> file downloaded from the release page.</p>
 <table class="sums">
 {{SUMS}}
