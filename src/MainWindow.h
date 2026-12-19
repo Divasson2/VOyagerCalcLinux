@@ -169,6 +169,8 @@ public:
     void writeToCalculator();
     void saveCalculatorMemoryToFile();
     void fixUsbPermissions();
+    void readFirmwareFromCalculator();
+    void writeFirmwareToCalculator();
     void showUsbLog();
     bool linkBusy() const { return !linkStatus_.isEmpty(); }
     /// Tests: no long pauses on the fake calculator, no settle time after a write, and the About text instead of a dialog.
@@ -343,6 +345,7 @@ private:
     int linkTicket_ = 0;
     QTimer *watchdog_ = nullptr;
     std::function<void()> afterBackup_;
+    QAction *actReadFw_ = nullptr, *actWriteFw_ = nullptr;
 };
 
 }  // namespace vc

@@ -20,7 +20,10 @@ QString accessScriptPath() {
 QString udevRule() {
     return QStringLiteral("# VoyagerCalc: HP 12C / 15C / 16C CE in USB memory mode (f-ENTER-ON), USB 03F0:1341.\n"
                           "# Access for the logged-in desktop user (uaccess) and for the plugdev group.\n"
-                          "KERNEL==\"hidraw*\", ATTRS{idVendor}==\"03f0\", ATTRS{idProduct}==\"1341\", MODE=\"0660\", GROUP=\"plugdev\", TAG+=\"uaccess\"\n");
+                          "KERNEL==\"hidraw*\", ATTRS{idVendor}==\"03f0\", ATTRS{idProduct}==\"1341\", MODE=\"0660\", GROUP=\"plugdev\", TAG+=\"uaccess\"\n"
+                          "# VoyagerCalc: ATSAM4LC2C SAM-BA programming mode (ERASE+RESET), USB 03EB:6124.\n"
+                          "SUBSYSTEM==\"tty\", ATTRS{idVendor}==\"03eb\", ATTRS{idProduct}==\"6124\", MODE=\"0660\", GROUP=\"dialout\", TAG+=\"uaccess\", ENV{ID_MM_DEVICE_IGNORE}=\"1\", ENV{ID_MM_PORT_IGNORE}=\"1\"\n"
+                          "ATTRS{idVendor}==\"03eb\", ATTRS{idProduct}==\"6124\", ENV{ID_MM_DEVICE_IGNORE}=\"1\"\n");
 }
 
 QString fixScript() {
@@ -43,7 +46,9 @@ QString fixScript() {
         "  getent group plugdev >/dev/null || groupadd plugdev || true\n"
         "  if [ -n \"$USER_NAME\" ] && ! id -nG \"$USER_NAME\" | tr ' ' '\n' | grep -qx plugdev; then usermod -aG plugdev \"$USER_NAME\" || true; fi\n"
         "  udevadm control --reload-rules || true\n"
+        "  if getent group dialout >/dev/null && [ -n \"$USER_NAME\" ] && ! id -nG \"$USER_NAME\" | tr ' ' '\\n' | grep -qx dialout; then usermod -aG dialout \"$USER_NAME\" || true; fi\n"
         "  udevadm trigger --subsystem-match=hidraw --action=change || true\n"
+        "  udevadm trigger --subsystem-match=tty --action=change || true\n"
         "  # a calculator that is already connected: give access now, no reconnect needed\n"
         "  if [ -n \"$DEV\" ] && [ -e \"$DEV\" ]; then\n"
         "    chgrp plugdev \"$DEV\" 2>/dev/null || true; chmod 0660 \"$DEV\" || true\n"

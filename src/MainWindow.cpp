@@ -11,6 +11,7 @@
 #include "ProgramEntry15.h"
 #include "ProgramEntry.h"
 #include "PasteProgramDialog.h"
+#include "FirmwareWizardDialog.h"
 #include "ProgramInfoDialog.h"
 #include "WelcomeWidget.h"
 #include "usb/UsbPlatform.h"
@@ -436,6 +437,9 @@ void MainWindow::buildMenus() {
         usbMenu_->addSeparator();
     }
     usbMenu_->addAction(QStringLiteral("USB: calculator off, hold f + ENTER, press ON"))->setEnabled(false);
+    calcMenu_->addSeparator();
+    actReadFw_ = act(calcMenu_, QStringLiteral("Read Firmware from Calculator…"), [this] { readFirmwareFromCalculator(); });
+    actWriteFw_ = act(calcMenu_, QStringLiteral("Write Firmware to Calculator…"), [this] { writeFirmwareToCalculator(); });
 
     modelMenu_ = menuBar()->addMenu(QStringLiteral("Model"));
     keysMenu_ = menuBar()->addMenu(QStringLiteral("Keys"));
@@ -1940,6 +1944,18 @@ void MainWindow::restoreProgramEdit(bool undo) {
         saveStateNow(true);
         updateMenus();
     });
+}
+
+
+void MainWindow::readFirmwareFromCalculator() {
+    FirmwareWizardDialog dlg(FirmwareWizardDialog::Mode::Read, currentModel(), this);
+    dlg.onUseFirmware = [this](const QString &binPath) { openFirmwareFile(binPath); };
+    dlg.exec();
+}
+
+void MainWindow::writeFirmwareToCalculator() {
+    FirmwareWizardDialog dlg(FirmwareWizardDialog::Mode::Write, currentModel(), this);
+    dlg.exec();
 }
 
 }  // namespace vc

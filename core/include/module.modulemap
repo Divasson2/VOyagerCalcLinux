@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 module VoyagerCore {
     header "voyager_core.h"
+    header "vc_flash.h"
     export *
 }

@@ -57,7 +57,9 @@ if [ -z "$VC_SKIP_SYSTEM" ]; then
   getent group plugdev >/dev/null || groupadd plugdev || true
   if [ -n "$USER_NAME" ] && ! id -nG "$USER_NAME" | tr ' ' '\n' | grep -qx plugdev; then usermod -aG plugdev "$USER_NAME" || true; fi
   udevadm control --reload-rules || true
+  if getent group dialout >/dev/null && [ -n "$USER_NAME" ] && ! id -nG "$USER_NAME" | tr ' ' '\n' | grep -qx dialout; then usermod -aG dialout "$USER_NAME" || true; fi
   udevadm trigger --subsystem-match=hidraw --action=change || true
+  udevadm trigger --subsystem-match=tty --action=change || true
   if [ -n "$DEV" ] && [ -e "$DEV" ]; then
     chgrp plugdev "$DEV" 2>/dev/null || true; chmod 0660 "$DEV" || true
     if command -v setfacl >/dev/null 2>&1 && [ -n "$USER_NAME" ]; then setfacl -m "u:$USER_NAME:rw" "$DEV" || true; fi

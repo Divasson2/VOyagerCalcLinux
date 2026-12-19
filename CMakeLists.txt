@@ -4,7 +4,7 @@
 # VoyagerCalc for Linux: Qt 6 front end around the C emulator core in core/.
 # Build:  cmake -S . -B build -G Ninja [-DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/gcc_64] && cmake --build build
 cmake_minimum_required(VERSION 3.21)
-project(VoyagerCalc VERSION 0.7.9 LANGUAGES C CXX)
+project(VoyagerCalc VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -33,7 +33,7 @@ set(LOGIC_SOURCES
   src/Emulator.cpp src/Machine.cpp src/Inspector.cpp src/Model.cpp src/ProgramAnalysis.cpp src/ProgramDocument.cpp
   src/Stores.cpp src/EngineWorker.cpp src/KeyGlyphs.cpp src/PdfExport.cpp src/KeyClick.cpp src/Matrix15.cpp src/Manz15C.cpp src/ProgramEntry15.cpp src/ProgramText.cpp src/ProgramEntry.cpp src/CalcActions.cpp
   src/usb/CalculatorLink.cpp src/usb/UsbLog.cpp src/usb/StepGuard.cpp src/usb/UsbPlatform.cpp
-  src/usb/PortTransport.cpp src/usb/UsbSelfTestPort.cpp)
+  src/usb/PortTransport.cpp src/usb/UsbSelfTestPort.cpp src/usb/SambaSerial.cpp)
 # the USB transport of each operating system: Linux = /dev/hidrawN + udev rule; Windows = SetupAPI + hid.dll (no driver, no setup)
 if(WIN32)
   list(APPEND LOGIC_SOURCES src/usb/WinHidBackend.cpp)
@@ -52,7 +52,7 @@ endif()
 
 # --- the widgets -----------------------------------------------------------------------------------------------
 set(UI_SOURCES "")
-foreach(f LcdPainter CalculatorWidget InspectorPanel BackWindow ProgramInfoDialog WelcomeWidget MatrixEditor PasteProgramDialog MainWindow)
+foreach(f LcdPainter CalculatorWidget InspectorPanel BackWindow ProgramInfoDialog WelcomeWidget MatrixEditor PasteProgramDialog FirmwareWizardDialog MainWindow)
   if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/${f}.cpp")
     list(APPEND UI_SOURCES src/${f}.cpp)
   endif()
@@ -114,6 +114,9 @@ add_test(NAME layout206 COMMAND test_layout206)
 add_executable(test_pool206_fw core/tests/test_pool206_fw.c)
 target_link_libraries(test_pool206_fw PRIVATE voyagercore)
 add_test(NAME pool206fw COMMAND test_pool206_fw)   # reads VC_FIRMWARE_DIR; skips without it
+add_executable(test_flash_samba core/tests/test_flash_samba.c)
+target_link_libraries(test_flash_samba PRIVATE voyagercore)
+add_test(NAME flash_samba COMMAND test_flash_samba)
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME convert16c COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_convert_16c_memory.py)   # tools/convert_16c_memory.py
