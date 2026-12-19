@@ -669,9 +669,26 @@ int vc_flash_read_verified(vc_flash_dev *dev, uint8_t out_112k[VC_FLASH_IMAGE_SI
     vc_sha256(out_112k, VC_FLASH_IMAGE_SIZE, h1);
     vc_sha256(pass2, VC_FLASH_IMAGE_SIZE, h2);
     if (memcmp(out_112k, pass2, VC_FLASH_IMAGE_SIZE) != 0 || memcmp(h1, h2, 32) != 0) {
+        size_t first = 0, diffs = 0;
+        for (size_t i = 0; i < VC_FLASH_IMAGE_SIZE; i++) {
+            if (out_112k[i] != pass2[i]) {
+                if (diffs == 0) first = i;
+                diffs++;
+            }
+        }
+        uint8_t a0 = out_112k[first], a1 = (first + 1 < VC_FLASH_IMAGE_SIZE) ? out_112k[first + 1] : 0;
+        uint8_t a2 = (first + 2 < VC_FLASH_IMAGE_SIZE) ? out_112k[first + 2] : 0;
+        uint8_t a3 = (first + 3 < VC_FLASH_IMAGE_SIZE) ? out_112k[first + 3] : 0;
+        uint8_t b0 = pass2[first], b1 = (first + 1 < VC_FLASH_IMAGE_SIZE) ? pass2[first + 1] : 0;
+        uint8_t b2 = (first + 2 < VC_FLASH_IMAGE_SIZE) ? pass2[first + 2] : 0;
+        uint8_t b3 = (first + 3 < VC_FLASH_IMAGE_SIZE) ? pass2[first + 3] : 0;
+        emit_log(log, user,
+                 "Double-read mismatch: %zu byte(s) differ starting at offset 0x%05zX (pass 1: %02X %02X %02X %02X, pass 2: %02X %02X %02X %02X).",
+                 diffs, first, a0, a1, a2, a3, b0, b1, b2, b3);
         free(pass2);
         set_err(err, err_cap,
-                "Double-read verification failed: the two reads of the calculator did not match. Check the USB cable and try again.");
+                "Double-read verification failed at offset 0x%05zX (%zu byte(s) differ). Another app (such as 15CE Flasher, VoyagerFlash, or SAM-BA) may be using the same USB port, or the cable is loose. Close any other flasher app and try again.",
+                first, diffs);
         return VC_FLASH_ERR_VERIFY;
     }
 
@@ -719,10 +736,11 @@ int vc_flash_write_firmware(vc_flash_dev *dev,
         return VC_FLASH_ERR_CHECKSUM_WARN;
     }
 
-    /* 2. Mandatory backup BEFORE any FLASHCALW access */
-    emit_log(log, user, "Step 1/4: Reading mandatory backup of current firmware...");
-    int rc = vc_flash_read_range(dev, VC_FLASH_APP_BASE, out_backup_112k, VC_FLASH_IMAGE_SIZE,
-                                 VC_FLASH_PHASE_BACKUP, progress, log, user, err, err_cap);
+    /* 2. Mandatory verified (double-read) backup BEFORE any FLASHCALW access.
+     * Reading twice catches port contention (e.g. another flasher app open) or a flaky
+     * cable BEFORE a single flash erase/write command is ever sent. */
+    emit_log(log, user, "Step 1/4: Reading & verifying mandatory backup of current firmware (2 passes)...");
+    int rc = vc_flash_read_verified(dev, out_backup_112k, progress, log, user, err, err_cap);
     if (rc != VC_FLASH_OK) return rc;
 
     vc_sha256(out_backup_112k, VC_FLASH_IMAGE_SIZE, rep->backup_sha256);

@@ -681,7 +681,8 @@ void FirmwareWizardDialog::startWriteOperation(bool restoringBackup) {
             auto *wc = static_cast<WriteCtx *>(u);
             int pct = 0;
             uint32_t t = total ? total : 1u;
-            if (phase == VC_FLASH_PHASE_BACKUP) pct = static_cast<int>((done * 20u) / t);
+            if (phase == VC_FLASH_PHASE_BACKUP || phase == VC_FLASH_PHASE_READ_PASS1) pct = static_cast<int>((done * 10u) / t);
+            else if (phase == VC_FLASH_PHASE_READ_PASS2) pct = 10 + static_cast<int>((done * 10u) / t);
             else if (phase == VC_FLASH_PHASE_WRITE) pct = 20 + static_cast<int>((done * 60u) / t);
             else if (phase == VC_FLASH_PHASE_VERIFY) pct = 80 + static_cast<int>((done * 20u) / t);
             QMetaObject::invokeMethod(wc->self, [s = wc->self, pct] { s->progress_->setValue(pct); }, Qt::QueuedConnection);

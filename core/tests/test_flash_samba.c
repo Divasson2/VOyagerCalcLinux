@@ -4,7 +4,7 @@
  * Copyright (c) 2026 José González Divassón
  */
 #include "vc_flash.h"
-#include <assert.h>
+#define CHECK(expr) do { if (!(expr)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #expr); abort(); } } while (0)
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,6 +29,7 @@ typedef struct sim_samba {
     int      fail_on_write_page;   /* -1 = off; otherwise drop link on WP of this page */
     int      link_dead;
     int      flip_bit_on_read_n;   /* >0: flip a bit on the Nth R command */
+    int      inject_cidr_on_read_n; /* >0: prepend 4-byte CIDR (foreign app contention) on Nth R command */
     int      short_read_once;      /* 1: drop last 100 bytes on next R command */
     int      r_cmd_count;
     int      write_cmds_seen;
@@ -64,7 +65,7 @@ static void assert_bootloader_intact(const sim_samba *s, const char *where) {
 
 static void sim_push_tx(sim_samba *s, const uint8_t *data, size_t len) {
     if (s->tx_head == s->tx_tail) { s->tx_head = s->tx_tail = 0; }
-    assert(s->tx_tail + len <= sizeof s->tx_buf);
+    CHECK(s->tx_tail + len <= sizeof s->tx_buf);
     memcpy(s->tx_buf + s->tx_tail, data, len);
     s->tx_tail += len;
 }
@@ -112,6 +113,14 @@ static void sim_exec_cmd(sim_samba *s, const char *cmd) {
             memcpy(tmp, s->flash + addr, len);
             if (s->flip_bit_on_read_n > 0 && s->r_cmd_count == s->flip_bit_on_read_n) {
                 tmp[0] ^= 0x80u;
+            }
+            if (s->inject_cidr_on_read_n > 0 && s->r_cmd_count == s->inject_cidr_on_read_n && len >= 4) {
+                /* Simulate another flasher app (e.g. 15CE Flasher) polling CHIPID_CIDR on the same port */
+                memmove(tmp + 4, tmp, len - 4);
+                tmp[0] = (uint8_t)(s->cidr & 0xFFu);
+                tmp[1] = (uint8_t)((s->cidr >> 8) & 0xFFu);
+                tmp[2] = (uint8_t)((s->cidr >> 16) & 0xFFu);
+                tmp[3] = (uint8_t)((s->cidr >> 24) & 0xFFu);
             }
             size_t send_len = len;
             if (s->short_read_once && len > 100) {
@@ -266,7 +275,7 @@ static int test_backup_cb(void *user, const uint8_t *buf, size_t len,
                           const char *checksum_hex, char *err, size_t err_cap) {
     backup_cap *bc = (backup_cap *)user;
     (void)checksum_hex; (void)err; (void)err_cap;
-    assert(len == VC_FLASH_IMAGE_SIZE);
+    CHECK(len == VC_FLASH_IMAGE_SIZE);
     bc->called++;
     bc->write_cmds_at_backup = bc->sim->write_cmds_seen;
     memcpy(bc->data, buf, len);
@@ -276,41 +285,41 @@ static int test_backup_cb(void *user, const uint8_t *buf, size_t len,
 /* ================================================================ Tests */
 static void test_safety_guards(void) {
     printf("  [1/7] Bootloader protection & safety guards...\n");
-    for (uint32_t p = 0; p < 32; p++) assert(vc_flash_page_guard(p) == 0);
-    for (uint32_t p = 32; p <= 255; p++) assert(vc_flash_page_guard(p) == 1);
-    assert(vc_flash_page_guard(256) == 0);
-    assert(vc_flash_page_guard(0xFFFFu) == 0);
+    for (uint32_t p = 0; p < 32; p++) CHECK(vc_flash_page_guard(p) == 0);
+    for (uint32_t p = 32; p <= 255; p++) CHECK(vc_flash_page_guard(p) == 1);
+    CHECK(vc_flash_page_guard(256) == 0);
+    CHECK(vc_flash_page_guard(0xFFFFu) == 0);
 
-    assert(vc_flash_addr_guard(0x0000u, 4) == 0);
-    assert(vc_flash_addr_guard(0x3FFCu, 4) == 0);
-    assert(vc_flash_addr_guard(0x3FFEu, 4) == 0);
-    assert(vc_flash_addr_guard(0x4000u, VC_FLASH_IMAGE_SIZE) == 1);
-    assert(vc_flash_addr_guard(0x4000u, VC_FLASH_IMAGE_SIZE + 1) == 0);
-    assert(vc_flash_addr_guard(0x20000u, 4) == 0);
-    assert(vc_flash_addr_guard(0xFFFFFFFCu, 8) == 0); /* overflow guard */
+    CHECK(vc_flash_addr_guard(0x0000u, 4) == 0);
+    CHECK(vc_flash_addr_guard(0x3FFCu, 4) == 0);
+    CHECK(vc_flash_addr_guard(0x3FFEu, 4) == 0);
+    CHECK(vc_flash_addr_guard(0x4000u, VC_FLASH_IMAGE_SIZE) == 1);
+    CHECK(vc_flash_addr_guard(0x4000u, VC_FLASH_IMAGE_SIZE + 1) == 0);
+    CHECK(vc_flash_addr_guard(0x20000u, 4) == 0);
+    CHECK(vc_flash_addr_guard(0xFFFFFFFCu, 8) == 0); /* overflow guard */
 
     /* Write word whitelist */
     sim_samba sim; sim_init(&sim);
     vc_flash_port port = sim_make_port(&sim);
     vc_flash_dev dev;
     char err[256];
-    assert(vc_flash_connect(&port, &dev, err, sizeof err) == VC_FLASH_OK);
+    CHECK(vc_flash_connect(&port, &dev, err, sizeof err) == VC_FLASH_OK);
 
     /* Adversarial bootloader & unlock attempts must ALL fail with VC_FLASH_ERR_SAFETY */
-    assert(vc_flash_write_word(&dev, 0x0000u, 0xDEADBEEFu, err, sizeof err) == VC_FLASH_ERR_SAFETY);
-    assert(vc_flash_write_word(&dev, 0x3FFCu, 0xDEADBEEFu, err, sizeof err) == VC_FLASH_ERR_SAFETY);
-    assert(vc_flash_write_word(&dev, 0x4001u, 0xDEADBEEFu, err, sizeof err) == VC_FLASH_ERR_SAFETY); /* unaligned */
-    assert(vc_flash_write_word(&dev, VC_FLASH_FCR, 0x00000000u, err, sizeof err) == VC_FLASH_ERR_SAFETY);
-    assert(vc_flash_write_word(&dev, VC_FLASH_FCMD, VC_FLASH_FCMD_KEY | (0u << 8) | VC_FLASH_CMD_EP, err, sizeof err) == VC_FLASH_ERR_SAFETY);
-    assert(vc_flash_write_word(&dev, VC_FLASH_FCMD, VC_FLASH_FCMD_KEY | (31u << 8) | VC_FLASH_CMD_WP, err, sizeof err) == VC_FLASH_ERR_SAFETY);
-    assert(vc_flash_write_word(&dev, VC_FLASH_FCMD, VC_FLASH_FCMD_KEY | (32u << 8) | 4u /* LP */, err, sizeof err) == VC_FLASH_ERR_SAFETY);
-    assert(vc_flash_write_word(&dev, VC_FLASH_FCMD, VC_FLASH_FCMD_KEY | (32u << 8) | 5u /* UP */, err, sizeof err) == VC_FLASH_ERR_SAFETY);
-    assert(vc_flash_write_word(&dev, VC_FLASH_FCMD, (0x5Au << 24) | (32u << 8) | VC_FLASH_CMD_WP, err, sizeof err) == VC_FLASH_ERR_SAFETY);
-    assert(sim.write_cmds_seen == 0);
+    CHECK(vc_flash_write_word(&dev, 0x0000u, 0xDEADBEEFu, err, sizeof err) == VC_FLASH_ERR_SAFETY);
+    CHECK(vc_flash_write_word(&dev, 0x3FFCu, 0xDEADBEEFu, err, sizeof err) == VC_FLASH_ERR_SAFETY);
+    CHECK(vc_flash_write_word(&dev, 0x4001u, 0xDEADBEEFu, err, sizeof err) == VC_FLASH_ERR_SAFETY); /* unaligned */
+    CHECK(vc_flash_write_word(&dev, VC_FLASH_FCR, 0x00000000u, err, sizeof err) == VC_FLASH_ERR_SAFETY);
+    CHECK(vc_flash_write_word(&dev, VC_FLASH_FCMD, VC_FLASH_FCMD_KEY | (0u << 8) | VC_FLASH_CMD_EP, err, sizeof err) == VC_FLASH_ERR_SAFETY);
+    CHECK(vc_flash_write_word(&dev, VC_FLASH_FCMD, VC_FLASH_FCMD_KEY | (31u << 8) | VC_FLASH_CMD_WP, err, sizeof err) == VC_FLASH_ERR_SAFETY);
+    CHECK(vc_flash_write_word(&dev, VC_FLASH_FCMD, VC_FLASH_FCMD_KEY | (32u << 8) | 4u /* LP */, err, sizeof err) == VC_FLASH_ERR_SAFETY);
+    CHECK(vc_flash_write_word(&dev, VC_FLASH_FCMD, VC_FLASH_FCMD_KEY | (32u << 8) | 5u /* UP */, err, sizeof err) == VC_FLASH_ERR_SAFETY);
+    CHECK(vc_flash_write_word(&dev, VC_FLASH_FCMD, (0x5Au << 24) | (32u << 8) | VC_FLASH_CMD_WP, err, sizeof err) == VC_FLASH_ERR_SAFETY);
+    CHECK(sim.write_cmds_seen == 0);
 
     /* Adversarial read of bootloader must fail */
     uint8_t tmp[512];
-    assert(vc_flash_read_range(&dev, 0x0000u, tmp, 512, 1, NULL, NULL, NULL, err, sizeof err) == VC_FLASH_ERR_SAFETY);
+    CHECK(vc_flash_read_range(&dev, 0x0000u, tmp, 512, 1, NULL, NULL, NULL, err, sizeof err) == VC_FLASH_ERR_SAFETY);
     assert_bootloader_intact(&sim, "test_safety_guards");
 }
 
@@ -322,8 +331,8 @@ static void test_chip_id_refusal(void) {
     vc_flash_dev dev;
     char err[256];
     int rc = vc_flash_connect(&port, &dev, err, sizeof err);
-    assert(rc == VC_FLASH_ERR_CHIP);
-    assert(dev.chip_ok == 0);
+    CHECK(rc == VC_FLASH_ERR_CHIP);
+    CHECK(dev.chip_ok == 0);
     assert_bootloader_intact(&sim, "test_chip_id_refusal");
 }
 
@@ -337,43 +346,43 @@ static void test_image_validation_policy(void) {
     make_valid_image(img10b, 0u, 0x33); /* No Voyager Nut ROM headers -> non-Voyager (e.g. 10bII+) */
 
     vc_flash_image_info info;
-    assert(vc_flash_validate_image(img15, sizeof img15, VC_FLASH_MODEL_15C, &info) == VC_FLASH_OK);
-    assert(info.checksum_ok == 1);
-    assert(info.primary_model == VC_FLASH_MODEL_15C);
+    CHECK(vc_flash_validate_image(img15, sizeof img15, VC_FLASH_MODEL_15C, &info) == VC_FLASH_OK);
+    CHECK(info.checksum_ok == 1);
+    CHECK(info.primary_model == VC_FLASH_MODEL_15C);
 
     /* Model mismatch MUST block */
-    assert(vc_flash_validate_image(img15, sizeof img15, VC_FLASH_MODEL_12C, &info) == VC_FLASH_ERR_MODEL_MISMATCH);
-    assert(vc_flash_validate_image(img15, sizeof img15, VC_FLASH_MODEL_16C, &info) == VC_FLASH_ERR_MODEL_MISMATCH);
+    CHECK(vc_flash_validate_image(img15, sizeof img15, VC_FLASH_MODEL_12C, &info) == VC_FLASH_ERR_MODEL_MISMATCH);
+    CHECK(vc_flash_validate_image(img15, sizeof img15, VC_FLASH_MODEL_16C, &info) == VC_FLASH_ERR_MODEL_MISMATCH);
 
     /* Multi-mode Voyager CE image matches 12C, 15C, and 16C */
-    assert(vc_flash_validate_image(imgMulti, sizeof imgMulti, VC_FLASH_MODEL_12C, &info) == VC_FLASH_OK);
-    assert(vc_flash_validate_image(imgMulti, sizeof imgMulti, VC_FLASH_MODEL_15C, &info) == VC_FLASH_OK);
-    assert(vc_flash_validate_image(imgMulti, sizeof imgMulti, VC_FLASH_MODEL_16C, &info) == VC_FLASH_OK);
+    CHECK(vc_flash_validate_image(imgMulti, sizeof imgMulti, VC_FLASH_MODEL_12C, &info) == VC_FLASH_OK);
+    CHECK(vc_flash_validate_image(imgMulti, sizeof imgMulti, VC_FLASH_MODEL_15C, &info) == VC_FLASH_OK);
+    CHECK(vc_flash_validate_image(imgMulti, sizeof imgMulti, VC_FLASH_MODEL_16C, &info) == VC_FLASH_OK);
 
     /* Non-Voyager (HP 10bII+) MUST block */
-    assert(vc_flash_validate_image(img10b, sizeof img10b, VC_FLASH_MODEL_12C, &info) == VC_FLASH_ERR_MODEL_MISMATCH);
-    assert(vc_flash_validate_image(img10b, sizeof img10b, VC_FLASH_MODEL_ANY, &info) == VC_FLASH_ERR_MODEL_MISMATCH);
+    CHECK(vc_flash_validate_image(img10b, sizeof img10b, VC_FLASH_MODEL_12C, &info) == VC_FLASH_ERR_MODEL_MISMATCH);
+    CHECK(vc_flash_validate_image(img10b, sizeof img10b, VC_FLASH_MODEL_ANY, &info) == VC_FLASH_ERR_MODEL_MISMATCH);
 
     /* 128 KB full-flash file refused */
     uint8_t full128[VC_FLASH_TOTAL_SIZE];
     memset(full128, 0, sizeof full128);
-    assert(vc_flash_validate_image(full128, sizeof full128, VC_FLASH_MODEL_15C, &info) == VC_FLASH_ERR_IMAGE);
+    CHECK(vc_flash_validate_image(full128, sizeof full128, VC_FLASH_MODEL_15C, &info) == VC_FLASH_ERR_IMAGE);
 
     /* ELF & Intel HEX refused */
     uint8_t elf[VC_FLASH_IMAGE_SIZE]; memcpy(elf, img15, sizeof elf);
     elf[0] = 0x7F; elf[1] = 'E'; elf[2] = 'L'; elf[3] = 'F';
-    assert(vc_flash_validate_image(elf, sizeof elf, VC_FLASH_MODEL_15C, &info) == VC_FLASH_ERR_IMAGE);
+    CHECK(vc_flash_validate_image(elf, sizeof elf, VC_FLASH_MODEL_15C, &info) == VC_FLASH_ERR_IMAGE);
 
     /* Bad CE checksum -> warning */
     uint8_t badcs[VC_FLASH_IMAGE_SIZE]; memcpy(badcs, img15, sizeof badcs);
     badcs[VC_FLASH_CE_OFF] ^= 0x01u;
-    assert(vc_flash_validate_image(badcs, sizeof badcs, VC_FLASH_MODEL_15C, &info) == VC_FLASH_ERR_CHECKSUM_WARN);
-    assert(info.has_checksum_warning == 1);
+    CHECK(vc_flash_validate_image(badcs, sizeof badcs, VC_FLASH_MODEL_15C, &info) == VC_FLASH_ERR_CHECKSUM_WARN);
+    CHECK(info.has_checksum_warning == 1);
 
     /* Missing CE checksum (0xFF) -> warning */
     badcs[VC_FLASH_CE_OFF] = 0xFFu;
-    assert(vc_flash_validate_image(badcs, sizeof badcs, VC_FLASH_MODEL_15C, &info) == VC_FLASH_ERR_CHECKSUM_WARN);
-    assert(info.checksum_missing == 1);
+    CHECK(vc_flash_validate_image(badcs, sizeof badcs, VC_FLASH_MODEL_15C, &info) == VC_FLASH_ERR_CHECKSUM_WARN);
+    CHECK(info.checksum_missing == 1);
 }
 
 static void test_double_read_and_retry(void) {
@@ -386,20 +395,20 @@ static void test_double_read_and_retry(void) {
     vc_flash_port port = sim_make_port(&sim);
     vc_flash_dev dev;
     char err[256];
-    assert(vc_flash_connect(&port, &dev, err, sizeof err) == VC_FLASH_OK);
+    CHECK(vc_flash_connect(&port, &dev, err, sizeof err) == VC_FLASH_OK);
 
     /* Healthy read with one simulated short-read stall -> must recover and match */
     sim.short_read_once = 1;
     uint8_t got[VC_FLASH_IMAGE_SIZE];
-    assert(vc_flash_read_verified(&dev, got, NULL, NULL, NULL, err, sizeof err) == VC_FLASH_OK);
-    assert(dev.retries > 0);
-    assert(memcmp(got, orig, VC_FLASH_IMAGE_SIZE) == 0);
+    CHECK(vc_flash_read_verified(&dev, got, NULL, NULL, NULL, err, sizeof err) == VC_FLASH_OK);
+    CHECK(dev.retries > 0);
+    CHECK(memcmp(got, orig, VC_FLASH_IMAGE_SIZE) == 0);
 
     /* Simulated bit-flip on pass 2 -> must catch mismatch */
     sim.r_cmd_count = 0;
     sim.flip_bit_on_read_n = 35; /* somewhere in pass 2 */
     int rc = vc_flash_read_verified(&dev, got, NULL, NULL, NULL, err, sizeof err);
-    assert(rc == VC_FLASH_ERR_VERIFY);
+    CHECK(rc == VC_FLASH_ERR_VERIFY);
     assert_bootloader_intact(&sim, "test_double_read_and_retry");
 }
 
@@ -415,16 +424,16 @@ static void test_locked_region_refusal(void) {
     vc_flash_port port = sim_make_port(&sim);
     vc_flash_dev dev;
     char err[256];
-    assert(vc_flash_connect(&port, &dev, err, sizeof err) == VC_FLASH_OK);
+    CHECK(vc_flash_connect(&port, &dev, err, sizeof err) == VC_FLASH_OK);
 
     backup_cap bc = { 0, 0, &sim, {0} };
     vc_flash_write_report rep;
     int rc = vc_flash_write_firmware(&dev, next, sizeof next, VC_FLASH_MODEL_12C, 0,
                                      bkp, test_backup_cb, NULL, NULL, &bc, &rep, err, sizeof err);
-    assert(rc == VC_FLASH_ERR_LOCKED);
-    assert(bc.called == 1);
-    assert(sim.write_cmds_seen == 0);
-    assert(memcmp(sim.flash + VC_FLASH_APP_BASE, orig, VC_FLASH_IMAGE_SIZE) == 0);
+    CHECK(rc == VC_FLASH_ERR_LOCKED);
+    CHECK(bc.called == 1);
+    CHECK(sim.write_cmds_seen == 0);
+    CHECK(memcmp(sim.flash + VC_FLASH_APP_BASE, orig, VC_FLASH_IMAGE_SIZE) == 0);
     assert_bootloader_intact(&sim, "test_locked_region_refusal");
 }
 
@@ -439,41 +448,41 @@ static void test_full_write_and_checksum_override(void) {
     vc_flash_port port = sim_make_port(&sim);
     vc_flash_dev dev;
     char err[256];
-    assert(vc_flash_connect(&port, &dev, err, sizeof err) == VC_FLASH_OK);
+    CHECK(vc_flash_connect(&port, &dev, err, sizeof err) == VC_FLASH_OK);
 
     /* Model mismatch blocked even with allow_checksum_warning = 1 */
     vc_flash_write_report rep;
     int rc = vc_flash_write_firmware(&dev, next, sizeof next, VC_FLASH_MODEL_12C, 1,
                                      bkp, NULL, NULL, NULL, NULL, &rep, err, sizeof err);
-    assert(rc == VC_FLASH_ERR_MODEL_MISMATCH);
-    assert(sim.write_cmds_seen == 0);
+    CHECK(rc == VC_FLASH_ERR_MODEL_MISMATCH);
+    CHECK(sim.write_cmds_seen == 0);
 
     /* Bad checksum blocked by default */
     uint8_t badcs[VC_FLASH_IMAGE_SIZE]; memcpy(badcs, next, sizeof badcs);
     badcs[VC_FLASH_CE_OFF] ^= 0x01u;
     rc = vc_flash_write_firmware(&dev, badcs, sizeof badcs, VC_FLASH_MODEL_15C, 0,
                                  bkp, NULL, NULL, NULL, NULL, &rep, err, sizeof err);
-    assert(rc == VC_FLASH_ERR_CHECKSUM_WARN);
-    assert(sim.write_cmds_seen == 0);
+    CHECK(rc == VC_FLASH_ERR_CHECKSUM_WARN);
+    CHECK(sim.write_cmds_seen == 0);
 
     /* Good write: mandatory backup runs before any write command */
     backup_cap bc = { 0, 0, &sim, {0} };
     rc = vc_flash_write_firmware(&dev, next, sizeof next, VC_FLASH_MODEL_15C, 0,
                                  bkp, test_backup_cb, NULL, NULL, &bc, &rep, err, sizeof err);
-    assert(rc == VC_FLASH_OK);
-    assert(bc.called == 1);
-    assert(bc.write_cmds_at_backup == 0);
-    assert(memcmp(bc.data, orig, VC_FLASH_IMAGE_SIZE) == 0);
-    assert(rep.backup_taken == 1);
-    assert(rep.pages_written == VC_FLASH_APP_PAGE_COUNT);
-    assert(memcmp(sim.flash + VC_FLASH_APP_BASE, next, VC_FLASH_IMAGE_SIZE) == 0);
+    CHECK(rc == VC_FLASH_OK);
+    CHECK(bc.called == 1);
+    CHECK(bc.write_cmds_at_backup == 0);
+    CHECK(memcmp(bc.data, orig, VC_FLASH_IMAGE_SIZE) == 0);
+    CHECK(rep.backup_taken == 1);
+    CHECK(rep.pages_written == VC_FLASH_APP_PAGE_COUNT);
+    CHECK(memcmp(sim.flash + VC_FLASH_APP_BASE, next, VC_FLASH_IMAGE_SIZE) == 0);
     assert_bootloader_intact(&sim, "test_full_write_and_checksum_override(1)");
 
     /* Bad checksum succeeds ONLY with explicit Advanced override */
     rc = vc_flash_write_firmware(&dev, badcs, sizeof badcs, VC_FLASH_MODEL_15C, 1,
                                  bkp, NULL, NULL, NULL, NULL, &rep, err, sizeof err);
-    assert(rc == VC_FLASH_OK);
-    assert(memcmp(sim.flash + VC_FLASH_APP_BASE, badcs, VC_FLASH_IMAGE_SIZE) == 0);
+    CHECK(rc == VC_FLASH_OK);
+    CHECK(memcmp(sim.flash + VC_FLASH_APP_BASE, badcs, VC_FLASH_IMAGE_SIZE) == 0);
     assert_bootloader_intact(&sim, "test_full_write_and_checksum_override(2)");
 }
 
@@ -489,30 +498,62 @@ static void test_mid_write_failure_and_backup_recovery(void) {
     vc_flash_port port = sim_make_port(&sim);
     vc_flash_dev dev;
     char err[256];
-    assert(vc_flash_connect(&port, &dev, err, sizeof err) == VC_FLASH_OK);
+    CHECK(vc_flash_connect(&port, &dev, err, sizeof err) == VC_FLASH_OK);
 
     backup_cap bc = { 0, 0, &sim, {0} };
     vc_flash_write_report rep;
     int rc = vc_flash_write_firmware(&dev, next, sizeof next, VC_FLASH_MODEL_16C, 0,
                                      bkp, test_backup_cb, NULL, NULL, &bc, &rep, err, sizeof err);
-    assert(rc == VC_FLASH_ERR_WRITE);
-    assert(rep.backup_taken == 1);
-    assert(rep.pages_written == (100u - VC_FLASH_FIRST_APP_PAGE));
-    assert(rep.failed_page == 100u);
-    assert(rep.device_alive == 0);
-    assert(memcmp(bkp, orig, VC_FLASH_IMAGE_SIZE) == 0);
+    CHECK(rc == VC_FLASH_ERR_WRITE);
+    CHECK(rep.backup_taken == 1);
+    CHECK(rep.pages_written == (100u - VC_FLASH_FIRST_APP_PAGE));
+    CHECK(rep.failed_page == 100u);
+    CHECK(rep.device_alive == 0);
+    CHECK(memcmp(bkp, orig, VC_FLASH_IMAGE_SIZE) == 0);
     assert_bootloader_intact(&sim, "test_mid_write_failure");
 
     /* User presses RESET, re-enters programming mode, and clicks "Write the backup again" */
     sim.link_dead = 0;
     sim.fail_on_write_page = -1;
-    assert(vc_flash_connect(&port, &dev, err, sizeof err) == VC_FLASH_OK);
+    CHECK(vc_flash_connect(&port, &dev, err, sizeof err) == VC_FLASH_OK);
     uint8_t bkp2[VC_FLASH_IMAGE_SIZE];
     rc = vc_flash_write_firmware(&dev, bkp, sizeof bkp, VC_FLASH_MODEL_16C, 0,
                                  bkp2, NULL, NULL, NULL, NULL, &rep, err, sizeof err);
-    assert(rc == VC_FLASH_OK);
-    assert(memcmp(sim.flash + VC_FLASH_APP_BASE, orig, VC_FLASH_IMAGE_SIZE) == 0);
+    CHECK(rc == VC_FLASH_OK);
+    CHECK(memcmp(sim.flash + VC_FLASH_APP_BASE, orig, VC_FLASH_IMAGE_SIZE) == 0);
     assert_bootloader_intact(&sim, "test_backup_recovery");
+}
+
+static void test_port_contention_caught_before_write(void) {
+    printf("  [8/8] Foreign app port contention (injected CIDR bytes) caught on Read & pre-Write...\n");
+    sim_samba sim; sim_init(&sim);
+    uint8_t orig[VC_FLASH_IMAGE_SIZE], next[VC_FLASH_IMAGE_SIZE], got[VC_FLASH_IMAGE_SIZE], bkp[VC_FLASH_IMAGE_SIZE];
+    make_valid_image(orig, VC_FLASH_MODES_15C, 0xBB);
+    make_valid_image(next, VC_FLASH_MODES_15C, 0xCC);
+    memcpy(sim.flash + VC_FLASH_APP_BASE, orig, VC_FLASH_IMAGE_SIZE);
+
+    vc_flash_port port = sim_make_port(&sim);
+    vc_flash_dev dev;
+    char err[384];
+    CHECK(vc_flash_connect(&port, &dev, err, sizeof err) == VC_FLASH_OK);
+
+    /* Inject foreign CIDR bytes on chunk 11 of pass 1 (offset 0xB000, matching real-hardware contention) */
+    sim.r_cmd_count = 0;
+    sim.inject_cidr_on_read_n = 12;
+    int rc = vc_flash_read_verified(&dev, got, NULL, NULL, NULL, err, sizeof err);
+    CHECK(rc == VC_FLASH_ERR_VERIFY);
+    CHECK(strstr(err, "0x0B000") != NULL);
+
+    /* Same contention during Write must abort during mandatory backup with ZERO flash writes */
+    sim.r_cmd_count = 0;
+    sim.inject_cidr_on_read_n = 12;
+    vc_flash_write_report rep;
+    rc = vc_flash_write_firmware(&dev, next, sizeof next, VC_FLASH_MODEL_15C, 0,
+                                 bkp, NULL, NULL, NULL, NULL, &rep, err, sizeof err);
+    CHECK(rc == VC_FLASH_ERR_VERIFY);
+    CHECK(sim.write_cmds_seen == 0);
+    CHECK(memcmp(sim.flash + VC_FLASH_APP_BASE, orig, VC_FLASH_IMAGE_SIZE) == 0);
+    assert_bootloader_intact(&sim, "test_port_contention_caught_before_write");
 }
 
 int main(void) {
@@ -524,6 +565,7 @@ int main(void) {
     test_locked_region_refusal();
     test_full_write_and_checksum_override();
     test_mid_write_failure_and_backup_recovery();
-    printf("ALL 7 SIMULATED ATSAM4LC2C SAM-BA TESTS PASSED (bootloader 0x0000-0x3FFF untouched).\n");
+    test_port_contention_caught_before_write();
+    printf("ALL 8 SIMULATED ATSAM4LC2C SAM-BA TESTS PASSED (bootloader 0x0000-0x3FFF untouched).\n");
     return 0;
 }

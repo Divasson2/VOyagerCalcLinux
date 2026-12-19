@@ -21,6 +21,8 @@
 #include <ctime>
 #include <fcntl.h>
 #include <poll.h>
+#include <sys/file.h>
+#include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
 #endif
@@ -109,7 +111,13 @@ bool SambaSerialPort::open(const QString &path, QString *error) {
                            GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
                            FILE_ATTRIBUTE_NORMAL, nullptr);
     if (h == INVALID_HANDLE_VALUE) {
-        if (error) *error = QStringLiteral("Cannot open %1 (Windows error %2).").arg(path).arg(GetLastError());
+        DWORD e = GetLastError();
+        if (error) {
+            if (e == ERROR_ACCESS_DENIED || e == ERROR_SHARING_VIOLATION)
+                *error = QStringLiteral("Port %1 is in use by another app. Close any other flasher app (such as 15CE Flasher or SAM-BA) and try again.").arg(path);
+            else
+                *error = QStringLiteral("Cannot open %1 (Windows error %2).").arg(path).arg(e);
+        }
         return false;
     }
 
@@ -260,6 +268,12 @@ bool SambaSerialPort::open(const QString &path, QString *error) {
         if (error) *error = QStringLiteral("Cannot open %1: %2.").arg(path, QString::fromLocal8Bit(std::strerror(errno)));
         return false;
     }
+    if (::flock(fd, LOCK_EX | LOCK_NB) != 0) {
+        ::close(fd);
+        if (error) *error = QStringLiteral("Port %1 is in use by another app. Close any other flasher app (such as VoyagerFlash or SAM-BA) and try again.").arg(path);
+        return false;
+    }
+    ::ioctl(fd, TIOCEXCL);
     struct termios tio{};
     if (::tcgetattr(fd, &tio) != 0) {
         ::close(fd);
@@ -278,6 +292,8 @@ bool SambaSerialPort::open(const QString &path, QString *error) {
         if (error) *error = QStringLiteral("Cannot configure serial port %1.").arg(path);
         return false;
     }
+    int modem = TIOCM_DTR | TIOCM_RTS;
+    ::ioctl(fd, TIOCMBIS, &modem);
     ::tcflush(fd, TCIOFLUSH);
     fd_ = fd;
     return true;
