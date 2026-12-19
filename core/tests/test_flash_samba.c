@@ -359,9 +359,10 @@ static void test_image_validation_policy(void) {
     CHECK(vc_flash_validate_image(imgMulti, sizeof imgMulti, VC_FLASH_MODEL_15C, &info) == VC_FLASH_OK);
     CHECK(vc_flash_validate_image(imgMulti, sizeof imgMulti, VC_FLASH_MODEL_16C, &info) == VC_FLASH_OK);
 
-    /* Non-Voyager (HP 10bII+) MUST block */
+    /* With VC_FLASH_MODEL_ANY (Write wizard default), any valid 112 KB ATSAM4LC2C image is accepted */
     CHECK(vc_flash_validate_image(img10b, sizeof img10b, VC_FLASH_MODEL_12C, &info) == VC_FLASH_ERR_MODEL_MISMATCH);
-    CHECK(vc_flash_validate_image(img10b, sizeof img10b, VC_FLASH_MODEL_ANY, &info) == VC_FLASH_ERR_MODEL_MISMATCH);
+    CHECK(vc_flash_validate_image(img10b, sizeof img10b, VC_FLASH_MODEL_ANY, &info) == VC_FLASH_OK);
+    CHECK(vc_flash_validate_image(img15, sizeof img15, VC_FLASH_MODEL_ANY, &info) == VC_FLASH_OK);
 
     /* 128 KB full-flash file refused */
     uint8_t full128[VC_FLASH_TOTAL_SIZE];

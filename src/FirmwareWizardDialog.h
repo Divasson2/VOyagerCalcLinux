@@ -36,6 +36,7 @@ public:
     /// Called when the user clicks "Use this firmware in VoyagerCalc" after a successful Read.
     std::function<void(const QString &binPath)> onUseFirmware;
 
+    void setCurrentFirmware(const QString &name, const QByteArray &data);
     static QString firmwareBackupDir();
 
 protected:
@@ -47,6 +48,7 @@ private:
     void updatePrepButtons();
     void pollPorts();
     void fixLinuxPermissions();
+    void selectCurrentFirmware();
     void chooseBinFile();
     void revalidateSelectedFile();
     void startReadOperation();
@@ -87,7 +89,12 @@ private:
     QLabel *lblFileInfo_ = nullptr;
     QLabel *lblFileWarn_ = nullptr;
     QCheckBox *chkOverrideChecksum_ = nullptr;
+    QPushButton *btnUseCurrent_ = nullptr;
+    QPushButton *btnPickBin_ = nullptr;
     QPushButton *btnStartWrite_ = nullptr;
+    QString currentFwName_;
+    QByteArray currentFwData_;
+    bool usingCurrentFw_ = false;
     QString chosenBinPath_;
     QByteArray chosenBinData_;
     vc_flash_image_info chosenInfo_{};

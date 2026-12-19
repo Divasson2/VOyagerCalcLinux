@@ -1955,6 +1955,7 @@ void MainWindow::readFirmwareFromCalculator() {
 
 void MainWindow::writeFirmwareToCalculator() {
     FirmwareWizardDialog dlg(FirmwareWizardDialog::Mode::Write, currentModel(), this);
+    if (!firmwareData_.isEmpty()) dlg.setCurrentFirmware(firmwareName_, firmwareData_);
     dlg.exec();
 }
 

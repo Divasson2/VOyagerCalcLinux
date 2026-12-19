@@ -98,7 +98,7 @@ void FirmwareWizardDialog::buildUi() {
     auto *l0 = new QVBoxLayout(p0);
     auto *title0 = new QLabel(mode_ == Mode::Read
                                   ? QStringLiteral("<b>Step 1 — Choose Calculator Model (Read / Backup Firmware)</b>")
-                                  : QStringLiteral("<b>Step 1 — Choose Calculator Model &amp; Battery Check (Write Firmware)</b>"));
+                                  : QStringLiteral("<b>Step 1 — Prepare Calculator &amp; Battery Check (Write Firmware)</b>"));
     title0->setWordWrap(true);
     l0->addWidget(title0);
 
@@ -110,6 +110,7 @@ void FirmwareWizardDialog::buildUi() {
     lm->addWidget(rb12_);
     lm->addWidget(rb15_);
     lm->addWidget(rb16_);
+    grpModel->setVisible(mode_ == Mode::Read);
     l0->addWidget(grpModel);
 
     auto *lblCable = new QLabel(QStringLiteral(
@@ -211,12 +212,16 @@ void FirmwareWizardDialog::buildUi() {
     l2->addWidget(new QLabel(QStringLiteral("<b>Step 3 — Choose &amp; Verify Firmware File (.bin)</b>")));
 
     auto *pickRow = new QHBoxLayout();
-    lblFilePath_ = new QLabel(QStringLiteral("No file selected yet."));
+    lblFilePath_ = new QLabel(QStringLiteral("No firmware loaded in VoyagerCalc — choose a .bin file."));
     lblFilePath_->setWordWrap(true);
-    auto *btnPick = new QPushButton(QStringLiteral("Choose .bin File…"));
-    connect(btnPick, &QPushButton::clicked, this, &FirmwareWizardDialog::chooseBinFile);
+    btnUseCurrent_ = new QPushButton(QStringLiteral("Use Current Firmware"));
+    btnUseCurrent_->setVisible(false);
+    connect(btnUseCurrent_, &QPushButton::clicked, this, &FirmwareWizardDialog::selectCurrentFirmware);
+    btnPickBin_ = new QPushButton(QStringLiteral("Choose .bin File…"));
+    connect(btnPickBin_, &QPushButton::clicked, this, &FirmwareWizardDialog::chooseBinFile);
     pickRow->addWidget(lblFilePath_, 1);
-    pickRow->addWidget(btnPick);
+    pickRow->addWidget(btnUseCurrent_);
+    pickRow->addWidget(btnPickBin_);
     l2->addLayout(pickRow);
 
     lblFileInfo_ = new QLabel();
@@ -445,9 +450,25 @@ void FirmwareWizardDialog::fixLinuxPermissions() {
 #endif
 }
 
+void FirmwareWizardDialog::setCurrentFirmware(const QString &name, const QByteArray &data) {
+    currentFwName_ = name;
+    currentFwData_ = data;
+    if (mode_ == Mode::Write && !data.isEmpty() && chosenBinData_.isEmpty()) {
+        selectCurrentFirmware();
+    }
+}
+
+void FirmwareWizardDialog::selectCurrentFirmware() {
+    if (currentFwData_.isEmpty()) return;
+    chosenBinPath_ = QStringLiteral("Current VoyagerCalc firmware: %1").arg(currentFwName_.isEmpty() ? QStringLiteral("(loaded)") : currentFwName_);
+    chosenBinData_ = currentFwData_;
+    usingCurrentFw_ = true;
+    revalidateSelectedFile();
+}
+
 void FirmwareWizardDialog::chooseBinFile() {
     QString path = QFileDialog::getOpenFileName(
-        this, QStringLiteral("Choose Voyager CE Firmware (.bin)"),
+        this, QStringLiteral("Choose Firmware File (.bin)"),
         firmwareBackupDir(), QStringLiteral("Firmware files (*.bin);;All files (*)"));
     if (path.isEmpty()) return;
 
@@ -457,47 +478,49 @@ void FirmwareWizardDialog::chooseBinFile() {
                              QStringLiteral("Could not open %1: %2").arg(path, f.errorString()));
         return;
     }
-    chosenBinPath_ = path;
+    chosenBinPath_ = QFileInfo(path).fileName();
     chosenBinData_ = f.readAll();
-    chkOverrideChecksum_->setChecked(false);
+    usingCurrentFw_ = false;
     revalidateSelectedFile();
 }
 
 void FirmwareWizardDialog::revalidateSelectedFile() {
-    if (chosenBinPath_.isEmpty()) {
+    if (chosenBinData_.isEmpty()) {
         btnStartWrite_->setEnabled(false);
+        btnUseCurrent_->setVisible(!currentFwData_.isEmpty());
+        btnPickBin_->setText(QStringLiteral("Choose .bin File…"));
         return;
     }
-    lblFilePath_->setText(QFileInfo(chosenBinPath_).fileName());
+    lblFilePath_->setText(chosenBinPath_);
+    btnUseCurrent_->setVisible(!usingCurrentFw_ && !currentFwData_.isEmpty());
+    btnPickBin_->setText(QStringLiteral("Choose Another .bin File…"));
+
     chosenValidationRc_ = vc_flash_validate_image(
         reinterpret_cast<const uint8_t *>(chosenBinData_.constData()),
         static_cast<size_t>(chosenBinData_.size()),
-        selectedModel(), &chosenInfo_);
+        VC_FLASH_MODEL_ANY, &chosenInfo_);
 
     lblFileInfo_->setText(QStringLiteral(
         "Size: <b>%1 bytes</b> | Detected: <b>%2</b> | CE Checksum: <b>%3</b><br>"
         "<small>SHA-256: %4…</small>")
         .arg(chosenInfo_.size)
-        .arg(QString::fromUtf8(chosenInfo_.model_desc[0] ? chosenInfo_.model_desc : "Unknown"))
+        .arg(QString::fromUtf8(chosenInfo_.model_desc[0] ? chosenInfo_.model_desc : "Custom / non-Voyager 112 KB"))
         .arg(QString::fromLatin1(chosenInfo_.checksum_hex[0] ? chosenInfo_.checksum_hex : "----"))
         .arg(QString::fromLatin1(chosenInfo_.sha256_hex).left(16)));
 
+    chkOverrideChecksum_->setVisible(false);
     if (chosenValidationRc_ == VC_FLASH_OK) {
         lblFileWarn_->setVisible(false);
-        chkOverrideChecksum_->setVisible(false);
         btnStartWrite_->setEnabled(true);
     } else if (chosenValidationRc_ == VC_FLASH_ERR_CHECKSUM_WARN) {
-        lblFileWarn_->setText(QStringLiteral("<b>Warning:</b> %1").arg(QString::fromUtf8(chosenInfo_.warning_msg)));
+        lblFileWarn_->setText(QStringLiteral("<b>Note:</b> %1 (Allowed for custom or non-standard firmware.)").arg(QString::fromUtf8(chosenInfo_.warning_msg)));
         lblFileWarn_->setStyleSheet(QStringLiteral("QLabel { padding: 8px; border: 1px solid #c98a00; background: #fff8e1; color: #5c3d00; border-radius: 6px; }"));
         lblFileWarn_->setVisible(true);
-        chkOverrideChecksum_->setVisible(true);
-        btnStartWrite_->setEnabled(chkOverrideChecksum_->isChecked());
+        btnStartWrite_->setEnabled(true);
     } else {
-        // Hard error or model mismatch -> ALWAYS blocked, no override
         lblFileWarn_->setText(QStringLiteral("<b>Blocked:</b> %1").arg(QString::fromUtf8(chosenInfo_.error_msg)));
         lblFileWarn_->setStyleSheet(QStringLiteral("QLabel { padding: 8px; border: 1px solid #c62828; background: #ffebee; color: #b71c1c; border-radius: 6px; }"));
         lblFileWarn_->setVisible(true);
-        chkOverrideChecksum_->setVisible(false);
         btnStartWrite_->setEnabled(false);
     }
 }
@@ -621,10 +644,10 @@ void FirmwareWizardDialog::startWriteOperation(bool restoringBackup) {
     lblOpResult_->setText(QStringLiteral("Do not unplug the cable or close VoyagerCalc until finished."));
 
     const QString portPath = selectedPortPath();
-    const QString modelShort = selectedModelShort();
-    const int expModel = selectedModel();
+    const QString modelShort = QStringLiteral("VoyagerCE");
+    const int expModel = VC_FLASH_MODEL_ANY;
     const QByteArray imgToWrite = restoringBackup ? lastBackupData_ : chosenBinData_;
-    const bool allowCsWarn = restoringBackup ? true : (chkOverrideChecksum_ && chkOverrideChecksum_->isChecked());
+    const bool allowCsWarn = true;
 
     auto *thread = QThread::create([this, portPath, modelShort, expModel, imgToWrite, allowCsWarn] {
         AwakeGuard keepAwake;

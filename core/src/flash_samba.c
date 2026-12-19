@@ -135,7 +135,7 @@ static void describe_modes(unsigned modes, int *primary, char out[64]) {
               + ((modes & VC_FLASH_MODES_16C) ? 1 : 0);
     if (count == 0) {
         *primary = 0;
-        snprintf(out, 64, "Not a Voyager CE (12C/15C/16C) firmware");
+        snprintf(out, 64, "Custom / non-Voyager 112 KB ATSAM4LC2C firmware");
         return;
     }
     if (count == 1) {
@@ -265,10 +265,10 @@ int vc_flash_validate_image(const uint8_t *data, size_t len, int expected_model,
     out->modes_mask = scan_voyager_modes(data, len);
     describe_modes(out->modes_mask, &out->primary_model, out->model_desc);
 
-    if (out->modes_mask == 0) {
+    if (expected_model != VC_FLASH_MODEL_ANY && out->modes_mask == 0) {
         out->has_model_mismatch = 1;
         snprintf(out->error_msg, sizeof out->error_msg,
-                 "This firmware does not contain an HP-12C, HP-15C, or HP-16C CE image. VoyagerCalc only flashes Voyager CE calculators.");
+                 "This firmware does not contain an HP-12C, HP-15C, or HP-16C CE image.");
         return VC_FLASH_ERR_MODEL_MISMATCH;
     }
 
