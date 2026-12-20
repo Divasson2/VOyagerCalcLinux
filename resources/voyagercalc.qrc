@@ -18,4 +18,8 @@
     <file alias="module.json">../assets/modules/aviation-pac/module.json</file>
     <file alias="aviation-pac.vcmem">../assets/modules/aviation-pac/aviation-pac.vcmem</file>
   </qresource>
+  <qresource prefix="/modules/finance-pac">
+    <file alias="module.json">../assets/modules/finance-pac/module.json</file>
+    <file alias="finance-pac.vcmem">../assets/modules/finance-pac/finance-pac.vcmem</file>
+  </qresource>
 </RCC>

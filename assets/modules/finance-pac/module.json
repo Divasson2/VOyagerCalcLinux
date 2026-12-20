@@ -1,0 +1,21 @@
+{
+  "id": "finance-pac",
+  "name": "Finance Pac",
+  "model": 15,
+  "memoryFile": "finance-pac.vcmem",
+  "overlayTitle": "HP15c FINANCE",
+  "keys": {
+    "0":  { "yellowLabel": "n",          "yellowAction": [21, 0] },
+    "1":  { "yellowLabel": "i",          "yellowAction": [21, 1] },
+    "2":  { "yellowLabel": "PV",         "yellowAction": [21, 2] },
+    "3":  { "yellowLabel": "PMT",        "yellowAction": [21, 3] },
+    "4":  { "yellowLabel": "FV",         "yellowAction": [21, 4] },
+    "6":  { "yellowLabel": "%T",         "yellowAction": [21, 6] },
+    "7":  { "yellowLabel": "-TAX",       "yellowAction": [21, 7],  "blueLabel": "+TAX",     "blueAction": [21, 37, 7] },
+    "8":  { "yellowLabel": "DDAYS",      "yellowAction": [21, 8],  "blueLabel": "DATE+",    "blueAction": [21, 37, 8] },
+    "17": { "blueLabel":   "Day of W",   "blueAction":   [21, 37, 17] },
+    "18": { "yellowLabel": "MDY→Julian", "yellowAction": [21, 18], "blueLabel": "Jul→MDY",  "blueAction": [21, 37, 18] },
+    "26": { "blueLabel":   "NPV",        "blueAction":   [21, 37, 26] },
+    "36": { "yellowLabel": "wx̄",         "yellowAction": [21, 36] }
+  }
+}

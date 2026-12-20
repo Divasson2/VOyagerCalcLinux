@@ -130,6 +130,96 @@ private slots:
         }
     }
 
+    void builtInFinancePacAndPreview() {
+        CalculatorWidget w;
+        w.setModelId(15);
+        w.resize(1200, 744);
+        auto mod = ModuleStore::find(QStringLiteral("finance-pac"), 15);
+        QVERIFY(mod.has_value());
+        QCOMPARE(mod->name, QStringLiteral("Finance Pac"));
+        QCOMPARE(mod->model, 15);
+        QCOMPARE(mod->overlayTitle, QStringLiteral("HP15c FINANCE"));
+        QVERIFY(mod->builtIn);
+
+        QString err;
+        QByteArray mem = mod->loadBaseMemory(&err);
+        QVERIFY2(mem.size() == VC_MEMORY_SIZE, qPrintable(err));
+
+        QCOMPARE(mod->keyOverride(0)->yellowLabel, QStringLiteral("n"));
+        QCOMPARE(mod->keyOverride(0)->yellowAction, (std::vector<int>{21, 0}));
+        QCOMPARE(mod->keyOverride(6)->yellowLabel, QStringLiteral("%T"));
+        QCOMPARE(mod->keyOverride(6)->yellowAction, (std::vector<int>{21, 6}));
+        QCOMPARE(mod->keyOverride(7)->yellowLabel, QStringLiteral("-TAX"));
+        QCOMPARE(mod->keyOverride(7)->blueLabel, QStringLiteral("+TAX"));
+        QCOMPARE(mod->keyOverride(7)->blueAction, (std::vector<int>{21, 37, 7}));
+        QCOMPARE(mod->keyOverride(26)->blueLabel, QStringLiteral("NPV"));
+        QCOMPARE(mod->keyOverride(26)->blueAction, (std::vector<int>{21, 37, 26}));
+
+        w.setModule(mod);
+        QImage img(1200, 744, QImage::Format_ARGB32_Premultiplied);
+        img.fill(Qt::black);
+        w.render(&img);
+        QVERIFY(!img.isNull());
+        const QByteArray previewPath = qgetenv("VC_RENDER_FINANCE_PREVIEW");
+        if (!previewPath.isEmpty()) {
+            QVERIFY(img.save(QString::fromUtf8(previewPath)));
+        }
+    }
+
+    void financePacRealExecution() {
+        const QByteArray fwEnv = qgetenv("VC_TEST_15C_FW");
+        if (fwEnv.isEmpty() || !QFile::exists(QString::fromUtf8(fwEnv)))
+            QSKIP("Set VC_TEST_15C_FW to an HP-15C CE firmware .bin to run live execution tests");
+
+        QFile ff(QString::fromUtf8(fwEnv));
+        QVERIFY(ff.open(QIODevice::ReadOnly));
+        const QByteArray fw = ff.readAll();
+
+        auto mod = ModuleStore::find(QStringLiteral("finance-pac"), 15);
+        QVERIFY(mod.has_value());
+        const QByteArray mem = mod->loadBaseMemory();
+        QCOMPARE(mem.size(), VC_MEMORY_SIZE);
+
+        Machine m;
+        m.loadFirmware(fw);
+        m.boot(nullptr);
+        QCOMPARE(m.model(), 15);
+        m.putMemory(mem);
+
+        auto tapSeq = [&](const std::vector<int> &keys) {
+            for (int k : keys) {
+                m.press(k); m.run(120);
+                m.release(k); m.run(250);
+            }
+            m.run(1500);
+        };
+
+        // 1) %T (GSB 7): 200 ENTER 50 GSB 7 => 25.0000
+        tapSeq({27, 36, 36, 25, 17, 36});
+        tapSeq(mod->keyOverride(6)->yellowAction);
+        QVERIFY2(m.displayText().trimmed().startsWith(QStringLiteral("25")), qPrintable(m.displayText()));
+
+        // 2) DDAYS (GSB 9): 1.012026 ENTER 1.312026 GSB 9 => 30.0000
+        tapSeq({26, 37, 36, 26, 27, 36, 27, 18, 25, 26, 37, 28, 26, 27, 36, 27, 18});
+        tapSeq(mod->keyOverride(8)->yellowAction);
+        QVERIFY2(m.displayText().trimmed().startsWith(QStringLiteral("30")), qPrintable(m.displayText()));
+
+        // 3) DATE+ (GSB .9): 1.012026 ENTER 30 GSB .9 => 1.312026
+        tapSeq({26, 37, 36, 26, 27, 36, 27, 18, 25, 28, 36});
+        tapSeq(mod->keyOverride(8)->blueAction);
+        QVERIFY2(m.displayText().trimmed().replace(QLatin1Char(','), QLatin1Char('.')).startsWith(QStringLiteral("1.312")), qPrintable(m.displayText()));
+
+        // 4) TVM: n=12 (GSB A), i=1 (GSB B), PV=-1000 (GSB C), FV=0 (GSB E), then PMT (GSB D then R/S) => ~88.8488
+        tapSeq({26, 27}); tapSeq(mod->keyOverride(0)->yellowAction);        // 12 -> n (STO 1; R/S)
+        tapSeq({26});     tapSeq(mod->keyOverride(1)->yellowAction);        // 1 -> i (STO 2; R/S)
+        tapSeq({26, 36, 36, 36, 5}); tapSeq(mod->keyOverride(2)->yellowAction); // -1000 -> PV (STO 3; R/S)
+        tapSeq({36});     tapSeq(mod->keyOverride(4)->yellowAction);        // 0 -> FV (STO 5; R/S)
+        tapSeq(mod->keyOverride(3)->yellowAction);                          // GSB D stops at R/S
+        tapSeq({20});                                                       // R/S solves PMT!
+        m.run(2500);
+        QVERIFY2(m.displayText().trimmed().replace(QLatin1Char(','), QLatin1Char('.')).startsWith(QStringLiteral("88.84")), qPrintable(m.displayText()));
+    }
+
     void aviationPacRealExecution() {
         const QByteArray fwEnv = qgetenv("VC_TEST_15C_FW");
         if (fwEnv.isEmpty() || !QFile::exists(QString::fromUtf8(fwEnv)))
