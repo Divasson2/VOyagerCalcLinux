@@ -31,7 +31,7 @@ endif()
 # --- the logic: engine, machine, inspector, analysis, documents, PDF, USB link (QtCore + QtGui, no widgets) --------
 set(LOGIC_SOURCES
   src/Emulator.cpp src/Machine.cpp src/Inspector.cpp src/Model.cpp src/ProgramAnalysis.cpp src/ProgramDocument.cpp
-  src/Stores.cpp src/EngineWorker.cpp src/KeyGlyphs.cpp src/PdfExport.cpp src/KeyClick.cpp src/Matrix15.cpp src/Manz15C.cpp src/ProgramEntry15.cpp src/ProgramText.cpp src/ProgramEntry.cpp src/CalcActions.cpp
+  src/Stores.cpp src/Modules.cpp src/EngineWorker.cpp src/KeyGlyphs.cpp src/PdfExport.cpp src/KeyClick.cpp src/Matrix15.cpp src/Manz15C.cpp src/ProgramEntry15.cpp src/ProgramText.cpp src/ProgramEntry.cpp src/CalcActions.cpp
   src/usb/CalculatorLink.cpp src/usb/UsbLog.cpp src/usb/StepGuard.cpp src/usb/UsbPlatform.cpp
   src/usb/PortTransport.cpp src/usb/UsbSelfTestPort.cpp src/usb/SambaSerial.cpp)
 # the USB transport of each operating system: Linux = /dev/hidrawN + udev rule; Windows = SetupAPI + hid.dll (no driver, no setup)
@@ -124,6 +124,7 @@ endif()
 if(NOT WIN32)
   list(APPEND VC_TESTS usb)            # hidraw / udev / sysfs: Linux only
 endif()
+list(APPEND VC_TESTS modules)
 foreach(t ${VC_TESTS})
   if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_${t}.cpp")
     vc_test(${t})

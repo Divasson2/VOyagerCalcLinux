@@ -43,6 +43,11 @@ void CalculatorWidget::setModelId(int id) {
     update();
 }
 
+void CalculatorWidget::setModule(std::optional<CalcModule> mod) {
+    module_ = std::move(mod);
+    update();
+}
+
 void CalculatorWidget::setDisplay(const DisplaySnapshot &s) {
     display_ = s;
     if (s.model && s.model != model_) setModelId(s.model);
@@ -101,7 +106,9 @@ void CalculatorWidget::zonesOf(int code, Rect4 *face, Rect4 *f, Rect4 *g, bool *
     Rect4 area = faceModel_->hitRect(code), cap = faceModel_->keyRect(code);
     const auto &geo = faceModel_->geometry();
     double capH = geo.hasKey[24] ? geo.key[24].h : cap.h;
-    *hasF = k && k->f[0]; *hasG = k && k->g[0];
+    const ModuleKeyOverride *ov = moduleActive() ? module_->keyOverride(code) : nullptr;
+    *hasF = (k && k->f[0]) || (ov && ov->hasYellow());
+    *hasG = (k && k->g[0]) || (ov && ov->hasBlue());
     double minY = area.y, maxY = area.y + area.h;
     double top = *hasF ? std::min(std::max(cap.y, minY), maxY) : minY;
     double gTop = cap.y + cap.h - capH * m.gZoneFraction();
@@ -139,7 +146,12 @@ int CalculatorWidget::keyAt(const QPointF &pos, KeyPart *part) const {
         Rect4 face, f, g; bool hasF, hasF2;
         zonesOf(k->code, &face, &f, &g, &hasF, &hasF2);
         auto in = [&](const Rect4 &r) { return px >= r.x && px < r.x + r.w && py >= r.y && py < r.y + r.h; };
-        *part = !legendClicks_ ? KeyPart::Face : hasF && in(f) ? KeyPart::FLabel : hasF2 && in(g) ? KeyPart::GLabel : KeyPart::Face;
+        const ModuleKeyOverride *ov = moduleActive() ? module_->keyOverride(k->code) : nullptr;
+        const bool modF = ov && !ov->yellowAction.empty();
+        const bool modG = ov && !ov->blueAction.empty();
+        if (hasF && in(f) && (legendClicks_ || modF)) *part = KeyPart::FLabel;
+        else if (hasF2 && in(g) && (legendClicks_ || modG)) *part = KeyPart::GLabel;
+        else *part = KeyPart::Face;
     }
     return k->code;
 }
@@ -148,8 +160,11 @@ QString CalculatorWidget::helpFor(int code, KeyPart) const {
     const KeySpec *k = Model::with(model_).key(code);
     if (!k) return {};
     QString t = shortcutHelp(*k);
-    if (k->f[0]) t += QStringLiteral(" — gold legend: f %1").arg(QString::fromUtf8(k->f));
-    if (k->g[0]) t += QStringLiteral(" — blue legend: g %1").arg(QString::fromUtf8(k->g));
+    const ModuleKeyOverride *ov = moduleActive() ? module_->keyOverride(code) : nullptr;
+    if (ov && !ov->yellowLabel.isEmpty()) t += QStringLiteral(" — module yellow: %1").arg(ov->yellowLabel);
+    else if (k->f[0]) t += QStringLiteral(" — gold legend: f %1").arg(QString::fromUtf8(k->f));
+    if (ov && !ov->blueLabel.isEmpty()) t += QStringLiteral(" — module blue: %1").arg(QString(ov->blueLabel).replace(QLatin1Char('\n'), QLatin1Char(' ')));
+    else if (k->g[0]) t += QStringLiteral(" — blue legend: g %1").arg(QString::fromUtf8(k->g));
     return t;
 }
 
@@ -177,6 +192,9 @@ void CalculatorWidget::paintEvent(QPaintEvent *) {
     }
     paintLcd(p, glassRect(), display_);
 
+    // module overlay plate (matte-black silicone overlay with keycap cutouts + custom yellow/blue labels)
+    if (moduleActive()) paintModuleOverlay(p, fr);
+
     // pressed keys sink: shadow where the cap was, the cap shifted down and darkened
     for (int c : pressed_) {
         int code = c == 35 ? 25 : c;
@@ -190,6 +208,24 @@ void CalculatorWidget::paintEvent(QPaintEvent *) {
         p.setClipPath(clip);
         p.drawPixmap(QPointF(fr.x(), fr.y() + dy), cache_);
         p.fillPath(clip, QColor(0, 0, 0, int(0.12 * 255)));
+        // If this pressed key has a custom module blue bevel, shift it down with the cap
+        if (moduleActive()) {
+            if (const ModuleKeyOverride *ov = module_->keyOverride(code); ov && !ov->blueLabel.isEmpty()) {
+                const auto &geo = faceModel_->geometry();
+                double capH = geo.hasKey[24] ? toWidget(geo.key[24]).height() : cap.height();
+                double gH = capH * Model::with(model_).gZoneFraction();
+                QRectF bevel(cap.x() + cap.width() * 0.04, cap.bottom() - gH + dy, cap.width() * 0.92, gH - cap.height() * 0.03);
+                p.setPen(Qt::NoPen);
+                p.setBrush(QColor(0x1C, 0x1D, 0x20));
+                p.drawRoundedRect(bevel, corner * 0.5, corner * 0.5);
+                QFont bf = font(); bf.setBold(true);
+                const bool twoLine = ov->blueLabel.contains(QLatin1Char('\n'));
+                bf.setPixelSize(std::max(7, int(bevel.height() * (twoLine ? 0.37 : 0.44))));
+                p.setFont(bf);
+                p.setPen(QColor(0x6A, 0xC3, 0xF0));
+                p.drawText(bevel.adjusted(1, 0, -1, 0), Qt::AlignCenter | Qt::TextWordWrap, ov->blueLabel);
+            }
+        }
         p.restore();
     }
     // latched keys: a gold frame
@@ -225,6 +261,163 @@ void CalculatorWidget::paintEvent(QPaintEvent *) {
             p.drawText(bubble, Qt::AlignCenter, hint);
         }
     }
+}
+
+static void fitAndDrawText(QPainter &p, const QRectF &box, const QString &text, const QColor &color, double basePx, bool bold, bool italic = false) {
+    QFont f = p.font();
+    f.setFamily(QStringLiteral("Helvetica Neue"));
+    f.setBold(bold);
+    f.setItalic(italic);
+    int px = std::max(7, int(std::round(basePx)));
+    const bool multiLine = text.contains(QLatin1Char('\n'));
+    const QStringList lines = text.split(QLatin1Char('\n'));
+    while (px > 6) {
+        f.setPixelSize(px);
+        QFontMetricsF fm(f);
+        double maxW = 0.0;
+        for (const QString &ln : lines) maxW = std::max(maxW, fm.horizontalAdvance(ln));
+        double totalH = fm.height() * lines.size() * (multiLine ? 0.92 : 1.0);
+        if (maxW <= box.width() * 0.96 && totalH <= box.height() * 1.04) break;
+        px--;
+    }
+    f.setPixelSize(px);
+    p.setFont(f);
+    p.setPen(color);
+    p.drawText(box, Qt::AlignCenter, text);
+}
+
+void CalculatorWidget::paintModuleOverlay(QPainter &p, const QRectF &fr) const {
+    if (!moduleActive()) return;
+    const Model &m = Model::with(model_);
+    const auto &geo = faceModel_->geometry();
+    if (!geo.hasKey[0] || !geo.hasKey[9] || !geo.hasKey[36]) return;
+
+    // Compute the keyboard overlay bounds from row 1..4 key geometry
+    double minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    for (int code = 0; code < 40; ++code) {
+        if (code == 35) continue; // ENTER bottom alias (same rect as 25)
+        const KeySpec *kp = m.key(code);
+        if (!kp || !faceModel_->hasKey(code)) continue;
+        const KeySpec &k = *kp;
+        QRectF cap = keyRect(k.code);
+        Rect4 faceR, fR, gR; bool hasF = false, hasG = false;
+        zonesOf(k.code, &faceR, &fR, &gR, &hasF, &hasG);
+        QRectF fBox = toWidget(fR);
+        minX = std::min(minX, cap.left());
+        maxX = std::max(maxX, cap.right());
+        minY = std::min(minY, hasF ? fBox.top() : cap.top());
+        maxY = std::max(maxY, cap.bottom());
+    }
+    const double capH = geo.hasKey[24] ? toWidget(geo.key[24]).height() : (fr.height() * 0.085);
+    const double padX = capH * 0.34;
+    const double padTop = capH * 0.10;
+    const double padBot = capH * 0.50;
+    QRectF plate(minX - padX, minY - padTop, (maxX - minX) + 2 * padX, (maxY - minY) + padTop + padBot);
+    const double plateR = capH * 0.14;
+    const double capR = capH * 0.10;
+
+    // 1) Matte-black silicone overlay sheet with crisp cutouts around every keycap
+    QPainterPath sheet;
+    sheet.setFillRule(Qt::OddEvenFill);
+    sheet.addRoundedRect(plate, plateR, plateR);
+    for (int code = 0; code < 40; ++code) {
+        if (code == 35) continue; // ENTER bottom alias (same rect as 25)
+        const KeySpec *kp = m.key(code);
+        if (!kp || !faceModel_->hasKey(code)) continue;
+        const KeySpec &k = *kp;
+        QRectF cap = keyRect(k.code).adjusted(-1.0, -1.0, 1.0, 1.0);
+        sheet.addRoundedRect(cap, capR, capR);
+    }
+    p.save();
+    p.setPen(QPen(QColor(0x38, 0x3A, 0x3E), std::max(1.0, capH * 0.02)));
+    p.setBrush(QColor(0x1C, 0x1D, 0x20, 246));
+    p.drawPath(sheet);
+
+    // Subtle recessed rim around each keycap cutout
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(QColor(0x0D, 0x0E, 0x10), std::max(1.0, capH * 0.02)));
+    for (int code = 0; code < 40; ++code) {
+        if (code == 35) continue; // ENTER bottom alias (same rect as 25)
+        const KeySpec *kp = m.key(code);
+        if (!kp || !faceModel_->hasKey(code)) continue;
+        const KeySpec &k = *kp;
+        p.drawRoundedRect(keyRect(k.code).adjusted(-1.0, -1.0, 1.0, 1.0), capR, capR);
+    }
+
+    // 2) CLEAR bracket over keys 21..24 (standard HP-15C)
+    if (faceModel_->hasKey(21) && faceModel_->hasKey(24)) {
+        Rect4 face21, f21, g21, face24, f24, g24; bool h1, h2, h3, h4;
+        zonesOf(21, &face21, &f21, &g21, &h1, &h2);
+        zonesOf(24, &face24, &f24, &g24, &h3, &h4);
+        QRectF r21 = toWidget(f21), r24 = toWidget(f24);
+        double yLine = r21.top() + capH * 0.08;
+        double xL = keyRect(21).left() + capH * 0.04;
+        double xR = keyRect(24).right() - capH * 0.04;
+        double mid = (xL + xR) * 0.5;
+        double gap = capH * 0.52;
+        p.setPen(QPen(QColor(0xD8, 0xD8, 0xD8), std::max(1.0, capH * 0.022)));
+        p.drawLine(QPointF(xL, yLine + capH * 0.08), QPointF(xL, yLine));
+        p.drawLine(QPointF(xL, yLine), QPointF(mid - gap, yLine));
+        p.drawLine(QPointF(mid + gap, yLine), QPointF(xR, yLine));
+        p.drawLine(QPointF(xR, yLine), QPointF(xR, yLine + capH * 0.08));
+        QRectF lblBox(mid - gap, yLine - capH * 0.14, gap * 2, capH * 0.28);
+        fitAndDrawText(p, lblBox, QStringLiteral("CLEAR"), QColor(0xE0, 0xE0, 0xE0), capH * 0.18, true);
+    }
+
+    // 3) Yellow labels above every keycap (custom module overrides + standard HP-15C labels)
+    const double colPitch = faceModel_->hasKey(0) && faceModel_->hasKey(1)
+        ? (keyRect(1).center().x() - keyRect(0).center().x())
+        : (keyRect(0).width() * 1.4);
+    for (int code = 0; code < 40; ++code) {
+        if (code == 35) continue; // ENTER bottom alias (same rect as 25)
+        const KeySpec *kp = m.key(code);
+        if (!kp || !faceModel_->hasKey(code)) continue;
+        const KeySpec &k = *kp;
+        const ModuleKeyOverride *ov = module_->keyOverride(k.code);
+        const bool isOverride = ov && !ov->yellowLabel.isEmpty();
+        const QString yText = isOverride ? ov->yellowLabel : QString::fromUtf8(k.f);
+        if (yText.isEmpty()) continue;
+        Rect4 faceR, fR, gR; bool hasF = false, hasG = false;
+        zonesOf(k.code, &faceR, &fR, &gR, &hasF, &hasG);
+        QRectF fBox = toWidget(fR);
+        // Allow slightly wider box (up to column pitch * 0.94) so labels like "Lat.Lon Load" stay crisp
+        QRectF textBox(fBox.center().x() - colPitch * 0.47, fBox.top() + capH * 0.04, colPitch * 0.94, fBox.height() - capH * 0.04);
+        if (k.code >= 21 && k.code <= 24) textBox.setTop(fBox.top() + capH * 0.16);
+        const QColor col = isOverride ? QColor(0xF6, 0xD5, 0x5C) : QColor(0xDF, 0xB8, 0x58);
+        fitAndDrawText(p, textBox, yText, col, capH * 0.27, true);
+    }
+
+    // 4) Custom blue labels on overridden keycap lower bevels (non-pressed; pressed keys draw shifted)
+    for (int code = 0; code < 40; ++code) {
+        if (code == 35) continue;
+        const KeySpec *kp = m.key(code);
+        if (!kp || !faceModel_->hasKey(code) || pressed_.contains(code)) continue;
+        const KeySpec &k = *kp;
+        const ModuleKeyOverride *ov = module_->keyOverride(k.code);
+        if (!ov || ov->blueLabel.isEmpty()) continue;
+        QRectF cap = keyRect(k.code);
+        const double gH = capH * m.gZoneFraction();
+        QRectF bevel(cap.x() + cap.width() * 0.04, cap.bottom() - gH, cap.width() * 0.92, gH - cap.height() * 0.03);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(0x1C, 0x1D, 0x20));
+        p.drawRoundedRect(bevel, capR * 0.45, capR * 0.45);
+        const bool twoLine = ov->blueLabel.contains(QLatin1Char('\n'));
+        fitAndDrawText(p, bevel.adjusted(1, 0, -1, 0), ov->blueLabel, QColor(0x6A, 0xC3, 0xF0),
+                       bevel.height() * (twoLine ? 0.38 : 0.46), true, !twoLine && ov->blueLabel.contains(QStringLiteral("→")));
+    }
+
+    // 5) Bottom-left overlay title (e.g. "HP15c Aviation Pac")
+    if (!module_->overlayTitle.isEmpty()) {
+        QRectF titleBox(plate.left() + padX * 0.6, maxY + capH * 0.08, colPitch * 3.0, padBot - capH * 0.12);
+        QFont tf = p.font();
+        tf.setFamily(QStringLiteral("Helvetica Neue"));
+        tf.setBold(false);
+        tf.setPixelSize(std::max(8, int(std::round(capH * 0.22))));
+        p.setFont(tf);
+        p.setPen(QColor(0xD2, 0xD2, 0xD2));
+        p.drawText(titleBox, Qt::AlignLeft | Qt::AlignVCenter, module_->overlayTitle);
+    }
+    p.restore();
 }
 
 void CalculatorWidget::mousePressEvent(QMouseEvent *e) {

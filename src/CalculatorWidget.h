@@ -9,6 +9,7 @@
 #include "Emulator.h"
 #include "FaceModel.h"
 #include "HardwareKeyRouter.h"
+#include "Modules.h"
 #include <QImage>
 #include <memory>
 #include <QPixmap>
@@ -27,6 +28,8 @@ public:
 
     int modelId() const { return model_; }
     void setModelId(int id);                          // 12, 15 or 16
+    void setModule(std::optional<CalcModule> mod);
+    const std::optional<CalcModule> &activeModule() const { return module_; }
     void setDisplay(const DisplaySnapshot &s);
     void setPressed(const QSet<int> &codes) { pressed_ = codes; update(); }
     void setLatched(const QSet<int> &codes) { latched_ = codes; update(); }
@@ -82,6 +85,8 @@ private:
     const FaceGeometry *geometry() const;
     QRectF toWidget(const Rect4 &r) const;
     void zonesOf(int code, Rect4 *face, Rect4 *f, Rect4 *g, bool *hasF, bool *hasG) const;
+    bool moduleActive() const { return module_.has_value() && module_->model == model_; }
+    void paintModuleOverlay(QPainter &p, const QRectF &fr) const;
 
     int model_ = 15;
     std::unique_ptr<FaceModel> faceModel_;
@@ -93,6 +98,7 @@ private:
     int mouseKey_ = -1, hoverCode_ = -1;
     KeyPart hoverPart_ = KeyPart::Face;
     HardwareKeyRouter router_;
+    std::optional<CalcModule> module_;
 };
 
 }  // namespace vc

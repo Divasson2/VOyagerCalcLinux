@@ -14,4 +14,8 @@
   <qresource prefix="/icons">
     <file alias="voyagercalc.png">../assets/icon/AppIcon-256.png</file>
   </qresource>
+  <qresource prefix="/modules/aviation-pac">
+    <file alias="module.json">../assets/modules/aviation-pac/module.json</file>
+    <file alias="aviation-pac.vcmem">../assets/modules/aviation-pac/aviation-pac.vcmem</file>
+  </qresource>
 </RCC>

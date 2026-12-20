@@ -10,6 +10,7 @@
 #include "PdfExport.h"
 #include "ProgramDocument.h"
 #include "Stores.h"
+#include "Modules.h"
 #include "MatrixEditor.h"
 #include "BackWindow.h"
 #include "Manz15C.h"
@@ -138,6 +139,12 @@ public:
 
     // model, memory, notes
     void chooseModel(int variant);
+    // HP-15C application modules
+    const std::optional<CalcModule> &activeModule() const { return activeModule_; }
+    void activateModule(const QString &moduleId);
+    void deactivateModule(bool restoreNormal = true);
+    void resetModuleMemory();
+    void openModulesFolder();
     void cycleModel();                                // 12/15/16 badge: next loaded model, no dialog
     void confirm(const PendingAction &a);
     void openMemory();
@@ -226,6 +233,7 @@ private:
     void buildMenus();
     void updateMenus();
     void rebuildModelMenu();
+    void rebuildModulesMenu();
     void rebuildKeysMenu();
     void stopEngine();
     void onBooted(bool ok, const QString &message, const QString &note, const FirmwareDetails &d);
@@ -265,10 +273,11 @@ private:
     CalculatorWidget *calc_;
     InspectorPanel *inspector_;
     QLabel *busy_;
-    QMenu *fileMenu_ = nullptr, *calcMenu_ = nullptr, *modelMenu_ = nullptr, *keysMenu_ = nullptr, *usbMenu_ = nullptr;
+    QMenu *fileMenu_ = nullptr, *calcMenu_ = nullptr, *modelMenu_ = nullptr, *modulesMenu_ = nullptr, *keysMenu_ = nullptr, *usbMenu_ = nullptr;
     QAction *actOpen_, *actSave_, *actInfo_, *actOpenNotes_, *actSaveNotes_, *actPdf_, *actText_, *actClear_, *actInspector_, *actKeyHelp_, *actBack_ = nullptr, *actLegend_ = nullptr, *actClick_ = nullptr, *actMatrix_ = nullptr, *actImportPrg_ = nullptr, *actExportPrg_ = nullptr,
             *actPower_, *actReset_, *actRead_, *actWrite_, *actSaveCalc_, *actFix_, *actA4_, *actLetter_, *actRelease_;
-    QActionGroup *modelGroup_ = nullptr;
+    QActionGroup *modelGroup_ = nullptr, *modulesGroup_ = nullptr;
+    std::optional<CalcModule> activeModule_;
 
     // engine
     QThread *thread_ = nullptr;

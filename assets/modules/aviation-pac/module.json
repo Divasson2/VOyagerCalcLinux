@@ -1,0 +1,24 @@
+{
+  "id": "aviation-pac",
+  "name": "Aviation Pac",
+  "model": 15,
+  "memoryFile": "aviation-pac.vcmem",
+  "overlayTitle": "HP15c Aviation Pac",
+  "keys": {
+    "0":  { "yellowLabel": "Lat.Lon Load", "yellowAction": [21, 0] },
+    "1":  { "yellowLabel": "Great Circle", "yellowAction": [21, 1] },
+    "2":  { "yellowLabel": "Inter.Lat",    "yellowAction": [21, 2] },
+    "3":  { "yellowLabel": "Alt.Corr.",    "yellowAction": [21, 3] },
+    "4":  { "yellowLabel": "Fuel Check",   "yellowAction": [21, 4] },
+    "6":  { "yellowLabel": "C°→F°",        "yellowAction": [21, 6],  "blueLabel": "Mach→Tas",          "blueAction": [21, 37, 6] },
+    "7":  { "yellowLabel": "F°→C°",        "yellowAction": [21, 7],  "blueLabel": "Tas→Mach",          "blueAction": [21, 37, 7] },
+    "8":  { "yellowLabel": "X-H-T WIND",   "yellowAction": [21, 8],  "blueLabel": "Mach1→Knot",        "blueAction": [21, 37, 8] },
+    "16": { "yellowLabel": "hPa→inHg",     "yellowAction": [21, 16], "blueLabel": "P.Alt & D.Alt",     "blueAction": [21, 37, 16] },
+    "17": { "yellowLabel": "inHg→hPa",     "yellowAction": [21, 17], "blueLabel": "ISA DEV",           "blueAction": [21, 37, 17] },
+    "18": { "yellowLabel": "Km→nm/sm",     "yellowAction": [21, 18], "blueLabel": "TAS from\nIAS&OAT", "blueAction": [21, 37, 18] },
+    "26": { "yellowLabel": "m→ft",         "yellowAction": [21, 26] },
+    "27": { "yellowLabel": "ft→m",         "yellowAction": [21, 27] },
+    "28": { "yellowLabel": "nm→Km/sm",     "yellowAction": [21, 28] },
+    "36": { "yellowLabel": "Total Time",   "yellowAction": [21, 36] }
+  }
+}

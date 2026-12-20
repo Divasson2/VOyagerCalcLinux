@@ -442,11 +442,13 @@ void MainWindow::buildMenus() {
     actWriteFw_ = act(calcMenu_, QStringLiteral("Write Firmware to Calculator…"), [this] { writeFirmwareToCalculator(); });
 
     modelMenu_ = menuBar()->addMenu(QStringLiteral("Model"));
+    modulesMenu_ = menuBar()->addMenu(QStringLiteral("Modules"));
     keysMenu_ = menuBar()->addMenu(QStringLiteral("Keys"));
     QMenu *help = menuBar()->addMenu(QStringLiteral("Help"));
     act(help, QStringLiteral("Show USB Log"), [this] { showUsbLog(); });
     act(help, QStringLiteral("About VoyagerCalc"), [this] { showAbout(); });
     rebuildModelMenu();
+    rebuildModulesMenu();
     rebuildKeysMenu();
 }
 
@@ -490,6 +492,103 @@ void MainWindow::rebuildModelMenu() {
         }
     }
     if (isStock()) { modelMenu_->addSeparator(); modelMenu_->addAction(QStringLiteral("HP's original firmware has no model switch"))->setEnabled(false); }
+}
+
+void MainWindow::rebuildModulesMenu() {
+    if (!modulesMenu_) return;
+    modulesMenu_->clear();
+    delete modulesGroup_;
+    modulesGroup_ = new QActionGroup(this);
+    const bool is15 = running_ && hasMemoryFiles() && currentModel() == 15 && !switching_;
+    modulesMenu_->setEnabled(is15);
+    if (!is15) {
+        modulesMenu_->addAction(QStringLiteral("Available for HP-15C images"))->setEnabled(false);
+        return;
+    }
+    QAction *noneAct = modulesMenu_->addAction(QStringLiteral("None (Standard HP-15C)"), this, [this] { deactivateModule(true); });
+    noneAct->setCheckable(true);
+    noneAct->setChecked(!activeModule_.has_value());
+    modulesGroup_->addAction(noneAct);
+
+    const auto mods = ModuleStore::discover(15);
+    if (!mods.empty()) {
+        modulesMenu_->addSeparator();
+        for (const CalcModule &mod : mods) {
+            QAction *a = modulesMenu_->addAction(mod.name, this, [this, id = mod.id] { activateModule(id); });
+            a->setCheckable(true);
+            a->setChecked(activeModule_.has_value() && activeModule_->id == mod.id);
+            modulesGroup_->addAction(a);
+        }
+    }
+    modulesMenu_->addSeparator();
+    QAction *resetAct = modulesMenu_->addAction(QStringLiteral("Reset Module Memory"), this, [this] { resetModuleMemory(); });
+    resetAct->setEnabled(activeModule_.has_value());
+    modulesMenu_->addAction(QStringLiteral("Open Modules Folder…"), this, [this] { openModulesFolder(); });
+}
+
+void MainWindow::activateModule(const QString &moduleId) {
+    if (!running_ || !worker_ || !hasMemoryFiles() || currentModel() != 15 || switching_) return;
+    if (activeModule_ && activeModule_->id == moduleId) return;
+    auto found = ModuleStore::find(moduleId, 15);
+    if (!found) { showError(QStringLiteral("Module “%1” was not found.").arg(moduleId)); return; }
+
+    QString err;
+    QByteArray targetMem = ModuleStateStore::load(fw_.id, found->id);
+    if (targetMem.isEmpty()) {
+        targetMem = found->loadBaseMemory(&err);
+        if (targetMem.isEmpty()) { showError(err); return; }
+    }
+
+    // Preserve current RAM before switching: either normal HP-15C RAM or the previous module's RAM
+    saveStateNow(true);
+
+    QString loadErr;
+    if (!worker_->performAndWait([&](Machine &m) { m.putMemory(targetMem); }, &loadErr)) {
+        showError(QStringLiteral("Could not load module “%1”: %2").arg(found->name, loadErr));
+        return;
+    }
+    activeModule_ = *found;
+    calc_->setModule(activeModule_);
+    ModuleStateStore::save(fw_.id, activeModule_->id, targetMem);
+    updateMenus();
+}
+
+void MainWindow::deactivateModule(bool restoreNormal) {
+    if (!activeModule_) return;
+    if (running_ && worker_ && hasMemoryFiles()) {
+        // Save the active module's working RAM before leaving
+        QByteArray modMem;
+        if (worker_->performAndWait([&](Machine &m) { modMem = m.memory(true); }))
+            ModuleStateStore::save(fw_.id, activeModule_->id, modMem);
+    }
+    activeModule_.reset();
+    calc_->setModule(std::nullopt);
+    if (restoreNormal && running_ && worker_ && hasMemoryFiles() && currentModel() == 15) {
+        if (auto saved = StateStore::load(fw_.id); saved && saved->memory.size() == VC_MEMORY_SIZE) {
+            worker_->performAndWait([&](Machine &m) { m.putMemory(saved->memory); });
+        }
+    }
+    updateMenus();
+}
+
+void MainWindow::resetModuleMemory() {
+    if (!activeModule_ || !running_ || !worker_ || !hasMemoryFiles()) return;
+    QString err;
+    QByteArray base = activeModule_->loadBaseMemory(&err);
+    if (base.isEmpty()) { showError(err); return; }
+    QString loadErr;
+    if (!worker_->performAndWait([&](Machine &m) { m.putMemory(base); }, &loadErr)) {
+        showError(QStringLiteral("Could not reset module memory: %1").arg(loadErr));
+        return;
+    }
+    ModuleStateStore::clear(fw_.id, activeModule_->id);
+    ModuleStateStore::save(fw_.id, activeModule_->id, base);
+}
+
+void MainWindow::openModulesFolder() {
+    const QString dir = ModuleStore::userModulesDir();
+    QDir().mkpath(dir);
+    QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
 }
 
 void MainWindow::rebuildKeysMenu() {
@@ -574,6 +673,7 @@ void MainWindow::updateMenus() {
     actSaveCalc_->setEnabled(!busy);
     if (actRelease_) actRelease_->setEnabled(!latchedShown_.isEmpty());
     rebuildModelMenu();
+    rebuildModulesMenu();
     rebuildKeysMenu();
 }
 
@@ -620,6 +720,8 @@ void MainWindow::stopEngine() {
         worker_ = nullptr; thread_ = nullptr;
     }
     running_ = false;
+    activeModule_.reset();
+    if (calc_) calc_->setModule(std::nullopt);
     pressed_.clear(); latchedShown_.clear(); latch_ = KeyLatch();
     calc_->setPressed({}); calc_->setLatched({}); calc_->setKeysEnabled(false);
     inspection_.reset(); inspector_->setSnapshot(nullptr);
@@ -690,6 +792,10 @@ void MainWindow::onBooted(bool ok, const QString &message, const QString &note, 
 void MainWindow::onDisplay(const DisplaySnapshot &s) {
     const bool modelChanged = s.model != snap_.model || s.variant != snap_.variant;
     snap_ = s;
+    if (activeModule_ && s.model != 0 && s.model != activeModule_->model) {
+        activeModule_.reset();
+        calc_->setModule(std::nullopt);
+    }
     calc_->setDisplay(s);
     if (modelChanged) { updateMenus(); updateInspectorVisibility(); }
 }
@@ -783,6 +889,12 @@ void MainWindow::setPaper(Paper p) {
 
 void MainWindow::saveStateNow(bool turnBackOn) {
     if (!worker_ || !running_ || !hasMemoryFiles()) return;
+    if (activeModule_) {
+        QByteArray modMem;
+        if (worker_->performAndWait([&](Machine &m) { modMem = m.memory(turnBackOn); }))
+            ModuleStateStore::save(fw_.id, activeModule_->id, modMem);
+        return;
+    }
     SavedState s;
     if (worker_->performAndWait([&](Machine &m) { s = m.savedState(turnBackOn); })) {
         modeMemory_[s.variant] = s.memory;
@@ -816,6 +928,19 @@ void MainWindow::release(int code) { applyLatch(latch_.release(code)); }
 
 void MainWindow::pressLegend(int code, int shift) {
     if (!running_) return;
+    const bool prgmMode = ((snap_.annBits >> 24) & 1ULL) != 0;
+    if (activeModule_ && currentModel() == activeModule_->model && !prgmMode) {
+        if (const ModuleKeyOverride *ov = activeModule_->keyOverride(code)) {
+            const std::vector<int> &action = (shift == Machine::keyF) ? ov->yellowAction
+                                           : (shift == Machine::keyG) ? ov->blueAction
+                                           : std::vector<int>{};
+            if (!action.empty()) {
+                if (keyClick_) KeyClick::play();
+                performKeys(action);
+                return;
+            }
+        }
+    }
     if (keyClick_) KeyClick::play();
     applyLatch(latch_.unlatchAll());
     pressed_.insert(shown(code)); calc_->setPressed(pressed_);
@@ -972,6 +1097,7 @@ void MainWindow::confirm(const PendingAction &a) {
 }
 
 void MainWindow::switchModel(int v, std::function<void()> then) {
+    if (activeModule_) deactivateModule(true);
     if (!worker_) return;
     const bool keepSlots = !fw_.keepsModeMemory && hasMemoryFiles();
     QByteArray incoming;
