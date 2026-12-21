@@ -28,6 +28,7 @@ struct CalcModule {
     QString name;
     int model = 15;                  // 15 for HP-15C
     QString memoryFile;              // relative file name inside baseDir (e.g. "aviation-pac.vcmem")
+    QString manualFile;              // optional relative PDF manual inside baseDir (e.g. "aviation-pac-manual.pdf")
     QString overlayTitle;            // printed at bottom-left of overlay (e.g. "HP15c Aviation Pac")
     double blueLabelScale = 1.0;     // optional scale multiplier for overridden blue bevel labels
     QString menuLegend;              // optional disabled legend line shown in Modules menu (e.g. GSB mapping)
@@ -40,6 +41,9 @@ struct CalcModule {
         return it == keys.constEnd() ? nullptr : &it.value();
     }
     QString memoryPath() const { return baseDir + QLatin1Char('/') + memoryFile; }
+    QString manualResourcePath() const { return manualFile.isEmpty() ? QString() : (baseDir + QLatin1Char('/') + manualFile); }
+    bool hasManual() const;
+    QString resolveManualPath(QString *error = nullptr) const;
     QByteArray loadBaseMemory(QString *error = nullptr) const;
 };
 

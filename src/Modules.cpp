@@ -28,6 +28,46 @@ QByteArray CalcModule::loadBaseMemory(QString *error) const {
     return data;
 }
 
+bool CalcModule::hasManual() const {
+    if (manualFile.isEmpty()) return false;
+    return QFile::exists(manualResourcePath());
+}
+
+QString CalcModule::resolveManualPath(QString *error) const {
+    if (manualFile.isEmpty()) {
+        if (error) *error = QStringLiteral("This module does not include a manual.");
+        return {};
+    }
+    const QString srcPath = manualResourcePath();
+    if (!QFile::exists(srcPath)) {
+        if (error) *error = QStringLiteral("Manual file “%1” was not found.").arg(manualFile);
+        return {};
+    }
+    if (!builtIn && !srcPath.startsWith(QLatin1String(":/"))) {
+        return srcPath;
+    }
+    QFile in(srcPath);
+    if (!in.open(QIODevice::ReadOnly)) {
+        if (error) *error = QStringLiteral("Could not read bundled manual “%1”: %2").arg(manualFile, in.errorString());
+        return {};
+    }
+    const QByteArray bytes = in.readAll();
+    const QString dir = dataDir() + QStringLiteral("/Manuals");
+    QDir().mkpath(dir);
+    const QString outPath = dir + QLatin1Char('/') + manualFile;
+    QFile existing(outPath);
+    if (existing.exists() && existing.size() == bytes.size() && existing.open(QIODevice::ReadOnly) && existing.readAll() == bytes) {
+        return outPath;
+    }
+    QFile out(outPath);
+    if (!out.open(QIODevice::WriteOnly) || out.write(bytes) != bytes.size()) {
+        if (error) *error = QStringLiteral("Could not write manual to “%1”: %2").arg(outPath, out.errorString());
+        return {};
+    }
+    out.close();
+    return outPath;
+}
+
 QString ModuleStore::userModulesDir() {
     return dataDir() + QStringLiteral("/Modules");
 }
@@ -57,6 +97,7 @@ std::optional<CalcModule> ModuleStore::parse(const QByteArray &json, const QStri
     m.name = obj.value(QStringLiteral("name")).toString().trimmed();
     m.model = obj.value(QStringLiteral("model")).toInt(15);
     m.memoryFile = obj.value(QStringLiteral("memoryFile")).toString().trimmed();
+    m.manualFile = obj.value(QStringLiteral("manualFile")).toString().trimmed();
     m.overlayTitle = obj.value(QStringLiteral("overlayTitle")).toString().trimmed();
     const double blScale = obj.value(QStringLiteral("blueLabelScale")).toDouble(1.0);
     if (blScale >= 0.5 && blScale <= 2.0) m.blueLabelScale = blScale;

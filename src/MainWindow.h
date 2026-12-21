@@ -146,6 +146,7 @@ public:
     void activateModule(const QString &moduleId);
     void deactivateModule(bool restoreNormal = true);
     void resetModuleMemory();
+    void openModuleManual();
     void openModulesFolder();
     void cycleModel();                                // 12/15/16 badge: next loaded model, no dialog
     void confirm(const PendingAction &a);

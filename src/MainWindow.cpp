@@ -538,6 +538,9 @@ void MainWindow::rebuildModulesMenu() {
         legendAct->setEnabled(false);
     }
     modulesMenu_->addSeparator();
+    if (activeModule_ && activeModule_->hasManual()) {
+        modulesMenu_->addAction(QStringLiteral("Open %1 Manual…").arg(activeModule_->name), this, [this] { openModuleManual(); });
+    }
     QAction *resetAct = modulesMenu_->addAction(QStringLiteral("Reset Module Memory"), this, [this] { resetModuleMemory(); });
     resetAct->setEnabled(activeModule_.has_value());
     modulesMenu_->addAction(QStringLiteral("Open Modules Folder…"), this, [this] { openModulesFolder(); });
@@ -636,6 +639,14 @@ void MainWindow::performResetModuleMemory() {
     }
     ModuleStateStore::clear(fw_.id, activeModule_->id);
     ModuleStateStore::save(fw_.id, activeModule_->id, base);
+}
+
+void MainWindow::openModuleManual() {
+    if (!activeModule_) return;
+    QString err;
+    const QString path = activeModule_->resolveManualPath(&err);
+    if (path.isEmpty()) { showError(err); return; }
+    QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 }
 
 void MainWindow::openModulesFolder() {

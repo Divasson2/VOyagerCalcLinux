@@ -3,6 +3,7 @@
   "name": "Aviation Pac",
   "model": 15,
   "memoryFile": "aviation-pac.vcmem",
+  "manualFile": "aviation-pac-manual.pdf",
   "overlayTitle": "HP15c Aviation Pac",
   "menuLegend": "Yellow: GSB A–E, GSB 0–9  ·  Blue: GSB .4–.9",
   "keys": {

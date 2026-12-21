@@ -3,6 +3,7 @@
   "name": "Finance Pac",
   "model": 15,
   "memoryFile": "finance-pac.vcmem",
+  "manualFile": "finance-pac-manual.pdf",
   "overlayTitle": "HP15c FINANCE",
   "blueLabelScale": 1.48,
   "menuLegend": "Yellow: GSB A–E, GSB 0–9  ·  Blue: GSB .0–.9",

@@ -17,9 +17,11 @@
   <qresource prefix="/modules/aviation-pac">
     <file alias="module.json">../assets/modules/aviation-pac/module.json</file>
     <file alias="aviation-pac.vcmem">../assets/modules/aviation-pac/aviation-pac.vcmem</file>
+    <file alias="aviation-pac-manual.pdf">../assets/modules/aviation-pac/aviation-pac-manual.pdf</file>
   </qresource>
   <qresource prefix="/modules/finance-pac">
     <file alias="module.json">../assets/modules/finance-pac/module.json</file>
     <file alias="finance-pac.vcmem">../assets/modules/finance-pac/finance-pac.vcmem</file>
+    <file alias="finance-pac-manual.pdf">../assets/modules/finance-pac/finance-pac-manual.pdf</file>
   </qresource>
 </RCC>

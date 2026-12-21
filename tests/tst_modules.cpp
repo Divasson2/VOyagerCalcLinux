@@ -265,6 +265,21 @@ private slots:
         QCOMPARE(m.model(), 15);
         m.putMemory(mem);
 
+        // Verify Aviation Pac v2.2 starts with clean stack (X, Y, Z, T) and LAST X all 0
+        auto initSnap = inspect(m.calc, false);
+        QVERIFY(initSnap.has_value());
+        int checkedStack = 0;
+        for (const auto &r : initSnap->stack) {
+            if (r.name == QLatin1String("X") || r.name == QLatin1String("Y") ||
+                r.name == QLatin1String("Z") || r.name == QLatin1String("T") ||
+                r.name == QLatin1String("LAST X")) {
+                QCOMPARE(r.raw, uint64_t(0));
+                QCOMPARE(r.number, 0.0);
+                ++checkedStack;
+            }
+        }
+        QCOMPARE(checkedStack, 5);
+
         auto tapSeq = [&](const std::vector<int> &keys) {
             for (int k : keys) {
                 m.press(k); m.run(120);
@@ -304,7 +319,7 @@ private slots:
         QCOMPARE(avMem.size(), VC_MEMORY_SIZE);
         QCOMPARE(fiMem.size(), VC_MEMORY_SIZE);
         QCOMPARE(QString::fromLatin1(QCryptographicHash::hash(avMem, QCryptographicHash::Sha256).toHex()),
-                 QStringLiteral("2cbb43d9f767848bec893f9ee00c7ccda761904656885d0a9a5fb48106815e5b"));
+                 QStringLiteral("f0f6c899b597a65093f89c5ff74d6960d29e268863dce28dde0e79c25e8cf2e9"));
         QCOMPARE(QString::fromLatin1(QCryptographicHash::hash(fiMem, QCryptographicHash::Sha256).toHex()),
                  QStringLiteral("352bbbb3e838ea49779c18156eefcca809282ac30d6c28f7e0aa318504393ffc"));
     }
@@ -439,6 +454,43 @@ private slots:
         const QByteArray baseFi = ModuleStore::find(QStringLiteral("finance-pac"), 15)->loadBaseMemory();
         QCOMPARE(ModuleStateStore::load(fwId, QStringLiteral("finance-pac")), baseFi);
         QVERIFY2(errors.isEmpty(), qPrintable(errors.join(QStringLiteral("; "))));
+    }
+
+    void bundledManuals() {
+        CalculatorWidget w; // initializes Qt resources
+        QTemporaryDir dataDir;
+        QVERIFY(dataDir.isValid());
+        const QByteArray prevDataDir = qgetenv("VOYAGERCALC_DATA_DIR");
+        qputenv("VOYAGERCALC_DATA_DIR", dataDir.path().toUtf8());
+        auto restoreEnv = qScopeGuard([&] {
+            if (prevDataDir.isEmpty()) qunsetenv("VOYAGERCALC_DATA_DIR");
+            else qputenv("VOYAGERCALC_DATA_DIR", prevDataDir);
+        });
+
+        auto av = ModuleStore::find(QStringLiteral("aviation-pac"), 15);
+        auto fi = ModuleStore::find(QStringLiteral("finance-pac"), 15);
+        QVERIFY(av.has_value() && fi.has_value());
+        QCOMPARE(av->manualFile, QStringLiteral("aviation-pac-manual.pdf"));
+        QCOMPARE(fi->manualFile, QStringLiteral("finance-pac-manual.pdf"));
+        QVERIFY(av->hasManual());
+        QVERIFY(fi->hasManual());
+
+        QString err;
+        const QString avPath = av->resolveManualPath(&err);
+        QVERIFY2(!avPath.isEmpty(), qPrintable(err));
+        QFile avf(avPath);
+        QVERIFY(avf.open(QIODevice::ReadOnly));
+        QByteArray avBytes = avf.readAll();
+        QCOMPARE(avBytes.size(), 1157519);
+        QVERIFY(avBytes.startsWith("%PDF-"));
+
+        const QString fiPath = fi->resolveManualPath(&err);
+        QVERIFY2(!fiPath.isEmpty(), qPrintable(err));
+        QFile fif(fiPath);
+        QVERIFY(fif.open(QIODevice::ReadOnly));
+        QByteArray fiBytes = fif.readAll();
+        QCOMPARE(fiBytes.size(), 904533);
+        QVERIFY(fiBytes.startsWith("%PDF-"));
     }
 };
 
