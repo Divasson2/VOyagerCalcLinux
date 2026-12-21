@@ -218,9 +218,11 @@ void CalculatorWidget::paintEvent(QPaintEvent *) {
                 p.setPen(Qt::NoPen);
                 p.setBrush(QColor(0x1C, 0x1D, 0x20));
                 p.drawRoundedRect(bevel, corner * 0.5, corner * 0.5);
-                QFont bf = font(); bf.setBold(true);
+                QFont bf = font();
+                bf.setFamily(QStringLiteral("Helvetica Neue"));
+                bf.setBold(true);
                 const bool twoLine = ov->blueLabel.contains(QLatin1Char('\n'));
-                bf.setPixelSize(std::max(7, int(bevel.height() * (twoLine ? 0.37 : 0.44))));
+                bf.setPixelSize(std::max(7, int(std::round(bevel.height() * (twoLine ? 0.38 : 0.46) * module_->blueLabelScale))));
                 p.setFont(bf);
                 p.setPen(QColor(0x6A, 0xC3, 0xF0));
                 p.drawText(bevel.adjusted(1, 0, -1, 0), Qt::AlignCenter | Qt::TextWordWrap, ov->blueLabel);
@@ -403,7 +405,7 @@ void CalculatorWidget::paintModuleOverlay(QPainter &p, const QRectF &fr) const {
         p.drawRoundedRect(bevel, capR * 0.45, capR * 0.45);
         const bool twoLine = ov->blueLabel.contains(QLatin1Char('\n'));
         fitAndDrawText(p, bevel.adjusted(1, 0, -1, 0), ov->blueLabel, QColor(0x6A, 0xC3, 0xF0),
-                       bevel.height() * (twoLine ? 0.38 : 0.46), true, !twoLine && ov->blueLabel.contains(QStringLiteral("→")));
+                       bevel.height() * (twoLine ? 0.38 : 0.46) * module_->blueLabelScale, true, !twoLine && ov->blueLabel.contains(QStringLiteral("→")));
     }
 
     // 5) Bottom-left overlay title (e.g. "HP15c Aviation Pac")

@@ -58,6 +58,8 @@ std::optional<CalcModule> ModuleStore::parse(const QByteArray &json, const QStri
     m.model = obj.value(QStringLiteral("model")).toInt(15);
     m.memoryFile = obj.value(QStringLiteral("memoryFile")).toString().trimmed();
     m.overlayTitle = obj.value(QStringLiteral("overlayTitle")).toString().trimmed();
+    const double blScale = obj.value(QStringLiteral("blueLabelScale")).toDouble(1.0);
+    if (blScale >= 0.5 && blScale <= 2.0) m.blueLabelScale = blScale;
     m.baseDir = baseDir;
     m.builtIn = builtIn;
 

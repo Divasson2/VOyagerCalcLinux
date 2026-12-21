@@ -4,6 +4,7 @@
   "model": 15,
   "memoryFile": "finance-pac.vcmem",
   "overlayTitle": "HP15c FINANCE",
+  "blueLabelScale": 1.48,
   "keys": {
     "0":  { "yellowLabel": "n",          "yellowAction": [21, 0] },
     "1":  { "yellowLabel": "i",          "yellowAction": [21, 1] },

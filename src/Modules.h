@@ -29,6 +29,7 @@ struct CalcModule {
     int model = 15;                  // 15 for HP-15C
     QString memoryFile;              // relative file name inside baseDir (e.g. "aviation-pac.vcmem")
     QString overlayTitle;            // printed at bottom-left of overlay (e.g. "HP15c Aviation Pac")
+    double blueLabelScale = 1.0;     // optional scale multiplier for overridden blue bevel labels
     QMap<int, ModuleKeyOverride> keys;
     QString baseDir;                 // ":/modules/aviation-pac" or filesystem directory path
     bool builtIn = false;
