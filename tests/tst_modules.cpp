@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 José González Divassón
 #include "CalculatorWidget.h"
+#include "Inspector.h"
 #include "Machine.h"
 #include "MainWindow.h"
 #include "Modules.h"
@@ -191,6 +192,21 @@ private slots:
         QCOMPARE(m.model(), 15);
         m.putMemory(mem);
 
+        // Verify Finance Pac starts with clean stack (X, Y, Z, T) and LAST X all 0
+        auto initSnap = inspect(m.calc, false);
+        QVERIFY(initSnap.has_value());
+        int checkedStack = 0;
+        for (const auto &r : initSnap->stack) {
+            if (r.name == QLatin1String("X") || r.name == QLatin1String("Y") ||
+                r.name == QLatin1String("Z") || r.name == QLatin1String("T") ||
+                r.name == QLatin1String("LAST X")) {
+                QCOMPARE(r.raw, uint64_t(0));
+                QCOMPARE(r.number, 0.0);
+                ++checkedStack;
+            }
+        }
+        QCOMPARE(checkedStack, 5);
+
         auto tapSeq = [&](const std::vector<int> &keys) {
             for (int k : keys) {
                 m.press(k); m.run(120);
@@ -286,7 +302,7 @@ private slots:
         QCOMPARE(QString::fromLatin1(QCryptographicHash::hash(avMem, QCryptographicHash::Sha256).toHex()),
                  QStringLiteral("2cbb43d9f767848bec893f9ee00c7ccda761904656885d0a9a5fb48106815e5b"));
         QCOMPARE(QString::fromLatin1(QCryptographicHash::hash(fiMem, QCryptographicHash::Sha256).toHex()),
-                 QStringLiteral("9f657e04cb00bebf352f05cdaf32b39f3ebc4204f43144d45c2e06bcd0e2b92d"));
+                 QStringLiteral("352bbbb3e838ea49779c18156eefcca809282ac30d6c28f7e0aa318504393ffc"));
     }
 
     void pendingActionTexts() {
