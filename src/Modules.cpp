@@ -60,6 +60,7 @@ std::optional<CalcModule> ModuleStore::parse(const QByteArray &json, const QStri
     m.overlayTitle = obj.value(QStringLiteral("overlayTitle")).toString().trimmed();
     const double blScale = obj.value(QStringLiteral("blueLabelScale")).toDouble(1.0);
     if (blScale >= 0.5 && blScale <= 2.0) m.blueLabelScale = blScale;
+    m.menuLegend = obj.value(QStringLiteral("menuLegend")).toString().trimmed();
     m.baseDir = baseDir;
     m.builtIn = builtIn;
 

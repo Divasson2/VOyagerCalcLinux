@@ -532,6 +532,11 @@ void MainWindow::rebuildModulesMenu() {
             modulesGroup_->addAction(a);
         }
     }
+    if (activeModule_ && !activeModule_->menuLegend.isEmpty()) {
+        modulesMenu_->addSeparator();
+        QAction *legendAct = modulesMenu_->addAction(activeModule_->menuLegend);
+        legendAct->setEnabled(false);
+    }
     modulesMenu_->addSeparator();
     QAction *resetAct = modulesMenu_->addAction(QStringLiteral("Reset Module Memory"), this, [this] { resetModuleMemory(); });
     resetAct->setEnabled(activeModule_.has_value());

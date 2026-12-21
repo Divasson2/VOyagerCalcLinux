@@ -31,6 +31,7 @@ private slots:
         QCOMPARE(mod->model, 15);
         QCOMPARE(mod->overlayTitle, QStringLiteral("HP15c Aviation Pac"));
         QCOMPARE(mod->blueLabelScale, 1.0);
+        QCOMPARE(mod->menuLegend, QStringLiteral("Yellow: GSB A–E, GSB 0–9  ·  Blue: GSB .4–.9"));
         QVERIFY(mod->builtIn);
 
         QString err;
@@ -155,6 +156,7 @@ private slots:
         QCOMPARE(mod->keyOverride(0)->yellowLabel, QStringLiteral("n"));
         QCOMPARE(mod->keyOverride(0)->yellowAction, (std::vector<int>{21, 0}));
         QCOMPARE(mod->blueLabelScale, 1.48);
+        QCOMPARE(mod->menuLegend, QStringLiteral("Yellow: GSB A–E, GSB 0–9  ·  Blue: GSB .0–.9"));
         QCOMPARE(mod->keyOverride(6)->yellowLabel, QStringLiteral("%T"));
         QCOMPARE(mod->keyOverride(6)->yellowAction, (std::vector<int>{21, 6}));
         QCOMPARE(mod->keyOverride(7)->yellowLabel, QStringLiteral("-TAX"));

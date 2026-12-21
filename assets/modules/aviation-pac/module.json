@@ -4,6 +4,7 @@
   "model": 15,
   "memoryFile": "aviation-pac.vcmem",
   "overlayTitle": "HP15c Aviation Pac",
+  "menuLegend": "Yellow: GSB A–E, GSB 0–9  ·  Blue: GSB .4–.9",
   "keys": {
     "0":  { "yellowLabel": "Lat.Lon Load", "yellowAction": [21, 0] },
     "1":  { "yellowLabel": "Great Circle", "yellowAction": [21, 1] },

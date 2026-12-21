@@ -5,6 +5,7 @@
   "memoryFile": "finance-pac.vcmem",
   "overlayTitle": "HP15c FINANCE",
   "blueLabelScale": 1.48,
+  "menuLegend": "Yellow: GSB A–E, GSB 0–9  ·  Blue: GSB .0–.9",
   "keys": {
     "0":  { "yellowLabel": "n",          "yellowAction": [21, 0] },
     "1":  { "yellowLabel": "i",          "yellowAction": [21, 1] },

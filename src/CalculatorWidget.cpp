@@ -224,7 +224,7 @@ void CalculatorWidget::paintEvent(QPaintEvent *) {
                 const bool twoLine = ov->blueLabel.contains(QLatin1Char('\n'));
                 bf.setPixelSize(std::max(7, int(std::round(bevel.height() * (twoLine ? 0.38 : 0.46) * module_->blueLabelScale))));
                 p.setFont(bf);
-                p.setPen(QColor(0x6A, 0xC3, 0xF0));
+                p.setPen(QColor(0x3E, 0x9C, 0xDD));
                 p.drawText(bevel.adjusted(1, 0, -1, 0), Qt::AlignCenter | Qt::TextWordWrap, ov->blueLabel);
             }
         }
@@ -404,7 +404,7 @@ void CalculatorWidget::paintModuleOverlay(QPainter &p, const QRectF &fr) const {
         p.setBrush(QColor(0x1C, 0x1D, 0x20));
         p.drawRoundedRect(bevel, capR * 0.45, capR * 0.45);
         const bool twoLine = ov->blueLabel.contains(QLatin1Char('\n'));
-        fitAndDrawText(p, bevel.adjusted(1, 0, -1, 0), ov->blueLabel, QColor(0x6A, 0xC3, 0xF0),
+        fitAndDrawText(p, bevel.adjusted(1, 0, -1, 0), ov->blueLabel, QColor(0x3E, 0x9C, 0xDD),
                        bevel.height() * (twoLine ? 0.38 : 0.46) * module_->blueLabelScale, true, !twoLine && ov->blueLabel.contains(QStringLiteral("→")));
     }
 
