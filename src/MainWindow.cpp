@@ -83,6 +83,8 @@ QString PendingAction::title() const {
     case MemoryReset: return QStringLiteral("Reset the calculator's memory?");
     case LoadMemory: return QStringLiteral("Load the memory from %1?").arg(source);
     case LoadMemoryAnyway: return QStringLiteral("The memory from %1 may not fit").arg(source);
+    case ActivateModule: return QStringLiteral("Load %1?").arg(moduleName);
+    case ResetModuleMemory: return QStringLiteral("Reset %1 memory?").arg(moduleName);
     default: return QStringLiteral("The memory from %1 is for the HP-%2").arg(source, Machine::variantName(variant));
     }
 }
@@ -94,7 +96,15 @@ QString PendingAction::message() const {
     case MemoryReset: return QStringLiteral("ON + − clears all programs, registers and settings (Pr Error). You can save a backup first.");
     case LoadMemory: return QStringLiteral("This replaces the emulator's memory (programs, registers and settings) with the one from %1. You can save a backup of the emulator's memory first.").arg(source);
     case LoadMemoryAnyway: return reason + QStringLiteral(" You can load it anyway; save a backup of the emulator's memory first if you want to keep it.");
+    case ActivateModule: return QStringLiteral("Save a backup of current calculator memory before loading %1? Any changes you make while using the module are saved automatically when you exit it.").arg(moduleName);
+    case ResetModuleMemory: return QStringLiteral("This replaces the module's current memory with the fresh supplied memory file. You can save a backup first.");
     default: return reason;
+    }
+}
+QString PendingAction::backupTitle() const {
+    switch (kind) {
+    case ActivateModule: return QStringLiteral("Save Backup & Load…");
+    default: return QStringLiteral("Save Backup First…");
     }
 }
 QString PendingAction::confirmTitle() const {
@@ -103,6 +113,8 @@ QString PendingAction::confirmTitle() const {
     case SwitchModel: return QStringLiteral("Switch Model");
     case LoadMemory: return QStringLiteral("Load Memory");
     case LoadMemoryAnyway: return QStringLiteral("Load Anyway");
+    case ActivateModule: return QStringLiteral("Load Without Backup");
+    case ResetModuleMemory: return QStringLiteral("Reset Module Memory");
     default: return QStringLiteral("Switch to %1 and Load").arg(Machine::variantName(variant));
     }
 }
@@ -255,7 +267,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     // default prompts: Qt's dialogs
     prompts.confirm = [this](const PendingAction &a) {
         QMessageBox box(QMessageBox::Warning, a.title(), a.message(), QMessageBox::NoButton, this);
-        QPushButton *backup = box.addButton(QStringLiteral("Save Backup First…"), QMessageBox::ActionRole);
+        QPushButton *backup = box.addButton(a.backupTitle(), QMessageBox::ActionRole);
         QPushButton *go = box.addButton(a.confirmTitle(), QMessageBox::DestructiveRole);
         box.addButton(QMessageBox::Cancel);
         box.setDefaultButton(QMessageBox::Cancel);
@@ -530,13 +542,37 @@ void MainWindow::activateModule(const QString &moduleId) {
     if (!running_ || !worker_ || !hasMemoryFiles() || currentModel() != 15 || switching_) return;
     if (activeModule_ && activeModule_->id == moduleId) return;
     auto found = ModuleStore::find(moduleId, 15);
-    if (!found) { showError(QStringLiteral("Module “%1” was not found.").arg(moduleId)); return; }
+    if (!found) {
+        rebuildModulesMenu();
+        showError(QStringLiteral("Module “%1” was not found.").arg(moduleId));
+        return;
+    }
+
+    PendingAction a;
+    a.kind = PendingAction::ActivateModule;
+    a.moduleId = found->id;
+    a.moduleName = found->name;
+    int r = prompts.confirm ? prompts.confirm(a) : 0;
+    if (r == 2) backupThenConfirm(a);
+    else if (r == 1) confirm(a);
+    else rebuildModulesMenu();
+}
+
+void MainWindow::performActivateModule(const QString &moduleId) {
+    if (!running_ || !worker_ || !hasMemoryFiles() || currentModel() != 15 || switching_) return;
+    if (activeModule_ && activeModule_->id == moduleId) return;
+    auto found = ModuleStore::find(moduleId, 15);
+    if (!found) {
+        rebuildModulesMenu();
+        showError(QStringLiteral("Module “%1” was not found.").arg(moduleId));
+        return;
+    }
 
     QString err;
     QByteArray targetMem = ModuleStateStore::load(fw_.id, found->id);
     if (targetMem.isEmpty()) {
         targetMem = found->loadBaseMemory(&err);
-        if (targetMem.isEmpty()) { showError(err); return; }
+        if (targetMem.isEmpty()) { rebuildModulesMenu(); showError(err); return; }
     }
 
     // Preserve current RAM before switching: either normal HP-15C RAM or the previous module's RAM
@@ -544,6 +580,7 @@ void MainWindow::activateModule(const QString &moduleId) {
 
     QString loadErr;
     if (!worker_->performAndWait([&](Machine &m) { m.putMemory(targetMem); }, &loadErr)) {
+        rebuildModulesMenu();
         showError(QStringLiteral("Could not load module “%1”: %2").arg(found->name, loadErr));
         return;
     }
@@ -572,6 +609,17 @@ void MainWindow::deactivateModule(bool restoreNormal) {
 }
 
 void MainWindow::resetModuleMemory() {
+    if (!activeModule_ || !running_ || !worker_ || !hasMemoryFiles()) return;
+    PendingAction a;
+    a.kind = PendingAction::ResetModuleMemory;
+    a.moduleId = activeModule_->id;
+    a.moduleName = activeModule_->name;
+    int r = prompts.confirm ? prompts.confirm(a) : 0;
+    if (r == 2) backupThenConfirm(a);
+    else if (r == 1) confirm(a);
+}
+
+void MainWindow::performResetModuleMemory() {
     if (!activeModule_ || !running_ || !worker_ || !hasMemoryFiles()) return;
     QString err;
     QByteArray base = activeModule_->loadBaseMemory(&err);
@@ -1057,6 +1105,11 @@ void MainWindow::chooseModel(int v) {
 }
 
 void MainWindow::backupThenConfirm(const PendingAction &a) {
+    if (a.kind == PendingAction::ActivateModule || a.kind == PendingAction::ResetModuleMemory) {
+        const QString suggested = QStringLiteral("HP-15C-Backup-") + QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"));
+        saveMemory([this, a] { confirm(a); }, suggested, [this] { rebuildModulesMenu(); });
+        return;
+    }
     saveMemory([this, a] { confirm(a); });
 }
 
@@ -1093,6 +1146,12 @@ void MainWindow::confirm(const PendingAction &a) {
         switchModel(a.variant, [this, load] { confirm(load); });
         break;
     }
+    case PendingAction::ActivateModule:
+        performActivateModule(a.moduleId);
+        break;
+    case PendingAction::ResetModuleMemory:
+        performResetModuleMemory();
+        break;
     }
 }
 
@@ -1307,28 +1366,40 @@ void MainWindow::offerMemory(const QByteArray &data, const QString &source, int 
 }
 
 void MainWindow::saveDataAs(const QString &kind, const QString &defaultName, const QString &filter, const QByteArray &data, const QString &ext,
-                            std::function<void(const QString &)> done) {
-    QString name = exportNames_.name(kind, defaultName);
+                            std::function<void(const QString &)> done, bool exactDefaultName, std::function<void()> onCancel) {
+    QString name = exactDefaultName ? defaultName : exportNames_.name(kind, defaultName);
     QString path = prompts.saveFile(name + QLatin1Char('.') + ext, filter);
-    if (path.isEmpty()) return;
+    if (path.isEmpty()) {
+        if (onCancel) onCancel();
+        return;
+    }
     if (QFileInfo(path).suffix().isEmpty()) path += QLatin1Char('.') + ext;
     QFile f(path);
-    if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size()) { showError(QStringLiteral("Could not save “%1”: %2").arg(QFileInfo(path).fileName(), f.errorString())); return; }
+    if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size()) {
+        if (onCancel) onCancel();
+        showError(QStringLiteral("Could not save “%1”: %2").arg(QFileInfo(path).fileName(), f.errorString()));
+        return;
+    }
     f.close();
-    exportNames_.remember(kind, path);
+    if (!exactDefaultName) exportNames_.remember(kind, path);
     if (done) done(path);
 }
 
-void MainWindow::saveMemory(std::function<void()> after) {
+void MainWindow::saveMemory(std::function<void()> after, const QString &suggestedBaseName, std::function<void()> onCancel) {
     if (!hasMemoryFiles()) return stockUnavailable(QStringLiteral("Saving a memory file"));
     if (!running_) return;
     auto st = std::make_shared<SavedState>();
-    worker_->submit(this, [st](Machine &m) { *st = m.savedState(true); }, [this, st, after](const QString &err) {
-        if (!err.isEmpty()) return showError(err);
+    worker_->submit(this, [st](Machine &m) { *st = m.savedState(true); }, [this, st, after, suggestedBaseName, onCancel](const QString &err) {
+        if (!err.isEmpty()) {
+            if (onCancel) onCancel();
+            return showError(err);
+        }
         const QString ext = memorySaveEnding();
-        QString def = memoryFileName_.isEmpty() ? QStringLiteral("Calculator memory") : QFileInfo(memoryFileName_).completeBaseName();
+        const bool exact = !suggestedBaseName.isEmpty();
+        QString def = exact ? suggestedBaseName
+                            : (memoryFileName_.isEmpty() ? QStringLiteral("Calculator memory") : QFileInfo(memoryFileName_).completeBaseName());
         saveDataAs(QStringLiteral("memory"), def, QStringLiteral("Calculator memory (*.%1 *.bin12c *.bin15c *.bin16c);;All files (*)").arg(ext), st->memory, ext,
-                   [after](const QString &) { if (after) after(); });
+                   [after](const QString &) { if (after) after(); }, exact, onCancel);
     });
 }
 

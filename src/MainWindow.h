@@ -46,13 +46,15 @@ class WelcomeWidget;
 
 /// Something that clears the calculator's memory, waiting for the user's confirmation.
 struct PendingAction {
-    enum Kind { SwitchModel, MemoryReset, LoadMemory, LoadMemoryAnyway, SwitchThenLoad } kind = SwitchModel;
+    enum Kind { SwitchModel, MemoryReset, LoadMemory, LoadMemoryAnyway, SwitchThenLoad, ActivateModule, ResetModuleMemory } kind = SwitchModel;
     int variant = 0;
     bool keepsMemory = false;   // HP-16C Enhanced (E9E9): each mode keeps its own memory
     QByteArray data;
     QString source, reason;
+    QString moduleId, moduleName;
     QString title() const;
     QString message() const;
+    QString backupTitle() const;
     QString confirmTitle() const;
 };
 
@@ -149,7 +151,7 @@ public:
     void confirm(const PendingAction &a);
     void openMemory();
     void openMemoryFile(const QString &path);
-    void saveMemory(std::function<void()> after = nullptr);
+    void saveMemory(std::function<void()> after = nullptr, const QString &suggestedBaseName = QString(), std::function<void()> onCancel = nullptr);
     void offerMemory(const QByteArray &data, const QString &source, int explicitLayout = -1);
     int memory16Target() const;                 // 0.7.7: inspector-layout choice if physical, else the firmware layout
     QString memoryImportStatus() const { return memoryImportStatus_; }
@@ -242,6 +244,8 @@ private:
     void applyLatch(const std::vector<KeyLatch::Action> &actions);
     void switchModel(int v, std::function<void()> then = nullptr);
     void backupThenConfirm(const PendingAction &a);
+    void performActivateModule(const QString &moduleId);
+    void performResetModuleMemory();
     void showError(const QString &m);
     void showNotice(const QString &m);
     void stockUnavailable(const QString &what);
@@ -249,7 +253,7 @@ private:
     void findSidecar(const QString &memoryPath);
     void memoryLoaded();
     void saveDataAs(const QString &kind, const QString &defaultName, const QString &filter, const QByteArray &data, const QString &defaultExt,
-                    std::function<void(const QString &)> done = nullptr);
+                    std::function<void(const QString &)> done = nullptr, bool exactDefaultName = false, std::function<void()> onCancel = nullptr);
     QString documentModelName() const;
     void storeNotes();
     void loadStoredNotes();

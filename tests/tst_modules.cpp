@@ -2,13 +2,18 @@
 // Copyright (c) 2026 José González Divassón
 #include "CalculatorWidget.h"
 #include "Machine.h"
+#include "MainWindow.h"
 #include "Modules.h"
 #include "Stores.h"
+#include "TestSupport.h"
 #include "voyager_core.h"
+#include <QCryptographicHash>
+#include <QDate>
 #include <QDir>
 #include <QFile>
 #include <QImage>
 #include <QPainter>
+#include <QSettings>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -266,6 +271,154 @@ private slots:
         tapSeq({26, 36, 26, 28, 37, 27, 17});
         tapSeq(mod->keyOverride(16)->yellowAction);
         QVERIFY2(m.displayText().trimmed().startsWith(QStringLiteral("29.92")), qPrintable(m.displayText()));
+    }
+
+    void bundledMemoryChecksums() {
+        CalculatorWidget w; // initializes Qt resources
+        auto av = ModuleStore::find(QStringLiteral("aviation-pac"), 15);
+        auto fi = ModuleStore::find(QStringLiteral("finance-pac"), 15);
+        QVERIFY(av.has_value());
+        QVERIFY(fi.has_value());
+        const QByteArray avMem = av->loadBaseMemory();
+        const QByteArray fiMem = fi->loadBaseMemory();
+        QCOMPARE(avMem.size(), VC_MEMORY_SIZE);
+        QCOMPARE(fiMem.size(), VC_MEMORY_SIZE);
+        QCOMPARE(QString::fromLatin1(QCryptographicHash::hash(avMem, QCryptographicHash::Sha256).toHex()),
+                 QStringLiteral("2cbb43d9f767848bec893f9ee00c7ccda761904656885d0a9a5fb48106815e5b"));
+        QCOMPARE(QString::fromLatin1(QCryptographicHash::hash(fiMem, QCryptographicHash::Sha256).toHex()),
+                 QStringLiteral("9f657e04cb00bebf352f05cdaf32b39f3ebc4204f43144d45c2e06bcd0e2b92d"));
+    }
+
+    void pendingActionTexts() {
+        PendingAction act;
+        act.kind = PendingAction::ActivateModule;
+        act.moduleId = QStringLiteral("aviation-pac");
+        act.moduleName = QStringLiteral("Aviation Pac");
+        QCOMPARE(act.title(), QStringLiteral("Load Aviation Pac?"));
+        QVERIFY(act.message().contains(QStringLiteral("backup")));
+        QCOMPARE(act.backupTitle(), QStringLiteral("Save Backup & Load…"));
+        QCOMPARE(act.confirmTitle(), QStringLiteral("Load Without Backup"));
+
+        PendingAction rst;
+        rst.kind = PendingAction::ResetModuleMemory;
+        rst.moduleId = QStringLiteral("finance-pac");
+        rst.moduleName = QStringLiteral("Finance Pac");
+        QCOMPARE(rst.title(), QStringLiteral("Reset Finance Pac memory?"));
+        QVERIFY(rst.message().contains(QStringLiteral("fresh supplied memory")));
+        QCOMPARE(rst.backupTitle(), QStringLiteral("Save Backup First…"));
+        QCOMPARE(rst.confirmTitle(), QStringLiteral("Reset Module Memory"));
+    }
+
+    void moduleMemoryLifecycle() {
+        QByteArray fw = vct::firmware15();
+        if (fw.isEmpty()) {
+            const QByteArray fwEnv = qgetenv("VC_TEST_15C_FW");
+            if (!fwEnv.isEmpty() && QFile::exists(QString::fromUtf8(fwEnv))) {
+                QFile ff(QString::fromUtf8(fwEnv));
+                if (ff.open(QIODevice::ReadOnly)) fw = ff.readAll();
+            }
+        }
+        if (fw.isEmpty()) QSKIP("Set VOYAGERCALC_FIRMWARE_DIR or VC_TEST_15C_FW to run MainWindow module lifecycle tests");
+
+        QTemporaryDir dataDir, settingsDir, backupDir;
+        QVERIFY(dataDir.isValid() && settingsDir.isValid() && backupDir.isValid());
+        const QByteArray prevDataDir = qgetenv("VOYAGERCALC_DATA_DIR");
+        qputenv("VOYAGERCALC_DATA_DIR", dataDir.path().toUtf8());
+        auto restoreEnv = qScopeGuard([&] {
+            if (prevDataDir.isEmpty()) qunsetenv("VOYAGERCALC_DATA_DIR");
+            else qputenv("VOYAGERCALC_DATA_DIR", prevDataDir);
+        });
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+
+        std::vector<PendingAction> asked;
+        int answer = 0;
+        QString nextSave;
+        QString lastSuggestedName;
+        QStringList errors;
+
+        MainWindow w;
+        w.prompts.error = [&](const QString &m) { errors << m; };
+        w.prompts.notice = [](const QString &) {};
+        w.prompts.confirm = [&](const PendingAction &a) { asked.push_back(a); return answer; };
+        w.prompts.saveFile = [&](const QString &suggested, const QString &) {
+            lastSuggestedName = suggested;
+            return nextSave;
+        };
+        w.startFirmware(fw, QStringLiteral("hp15c.bin"), false);
+        QTRY_VERIFY_WITH_TIMEOUT(w.isRunning(), 10000);
+        QCOMPARE(w.snapshot().model, 15);
+        QVERIFY(!w.activeModule().has_value());
+
+        const QString fwId = QString::fromLatin1(QCryptographicHash::hash(fw, QCryptographicHash::Sha256).toHex());
+
+        // 1) Cancel on module entry -> aborts, module stays inactive
+        answer = 0;
+        w.activateModule(QStringLiteral("aviation-pac"));
+        QCOMPARE(asked.size(), size_t(1));
+        QCOMPARE(asked.back().kind, PendingAction::ActivateModule);
+        QVERIFY(!w.activeModule().has_value());
+
+        // 2) Save Backup & Load, but cancel Save dialog -> aborts, module stays inactive
+        answer = 2;
+        nextSave.clear();
+        w.activateModule(QStringLiteral("aviation-pac"));
+        QTRY_VERIFY_WITH_TIMEOUT(!lastSuggestedName.isEmpty(), 5000);
+        const QString expectedPrefix = QStringLiteral("HP-15C-Backup-") + QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"));
+        QVERIFY2(lastSuggestedName.startsWith(expectedPrefix), qPrintable(lastSuggestedName));
+        QVERIFY(!w.activeModule().has_value());
+
+        // 3) Save Backup & Load, save succeeds -> backup file written & Aviation Pac activated
+        const QString backupPath = backupDir.filePath(QStringLiteral("backup.bin15c"));
+        answer = 2;
+        nextSave = backupPath;
+        w.activateModule(QStringLiteral("aviation-pac"));
+        QTRY_VERIFY_WITH_TIMEOUT(w.activeModule().has_value(), 5000);
+        QCOMPARE(w.activeModule()->id, QStringLiteral("aviation-pac"));
+        QVERIFY(QFile::exists(backupPath));
+        QCOMPARE(QFileInfo(backupPath).size(), qint64(VC_MEMORY_SIZE));
+
+        // 4) Modify calculator state inside Aviation Pac, then exit -> saved to ModuleStateStore
+        w.press(26); QTest::qWait(60); w.release(26); QTest::qWait(60); // '1'
+        w.press(27); QTest::qWait(60); w.release(27); QTest::qWait(60); // '2'
+        w.press(28); QTest::qWait(60); w.release(28); QTest::qWait(60); // '3'
+        w.press(25); QTest::qWait(60); w.release(25); QTest::qWait(120); // ENTER
+        const QByteArray baseAv = ModuleStore::find(QStringLiteral("aviation-pac"), 15)->loadBaseMemory();
+        w.deactivateModule(true);
+        QVERIFY(!w.activeModule().has_value());
+        const QByteArray savedAv = ModuleStateStore::load(fwId, QStringLiteral("aviation-pac"));
+        QCOMPARE(savedAv.size(), VC_MEMORY_SIZE);
+        QVERIFY2(savedAv != baseAv, "Modified module memory should be saved on exit");
+
+        // 5) Re-enter Aviation Pac (Load Without Backup) -> saved per-module memory is loaded
+        answer = 1;
+        w.activateModule(QStringLiteral("aviation-pac"));
+        QVERIFY(w.activeModule().has_value());
+        QCOMPARE(w.activeModule()->id, QStringLiteral("aviation-pac"));
+        QTRY_VERIFY_WITH_TIMEOUT(w.snapshot().text.contains(QStringLiteral("123")), 5000);
+
+        // 6) Switch Aviation Pac -> Finance Pac -> Aviation Pac saved, Finance Pac activated
+        answer = 1;
+        w.activateModule(QStringLiteral("finance-pac"));
+        QVERIFY(w.activeModule().has_value());
+        QCOMPARE(w.activeModule()->id, QStringLiteral("finance-pac"));
+        QVERIFY(!ModuleStateStore::load(fwId, QStringLiteral("aviation-pac")).isEmpty());
+        QVERIFY(!ModuleStateStore::load(fwId, QStringLiteral("finance-pac")).isEmpty());
+
+        // 7) Reset Module Memory -> prompts confirmation; Cancel leaves state, Confirm restores fresh bundled .vcmem
+        w.press(28); QTest::qWait(60); w.release(28); QTest::qWait(60); // '3'
+        w.press(25); QTest::qWait(60); w.release(25); QTest::qWait(120); // ENTER
+        asked.clear();
+        answer = 0;
+        w.resetModuleMemory();
+        QCOMPARE(asked.size(), size_t(1));
+        QCOMPARE(asked.back().kind, PendingAction::ResetModuleMemory);
+
+        answer = 1;
+        w.resetModuleMemory();
+        const QByteArray baseFi = ModuleStore::find(QStringLiteral("finance-pac"), 15)->loadBaseMemory();
+        QCOMPARE(ModuleStateStore::load(fwId, QStringLiteral("finance-pac")), baseFi);
+        QVERIFY2(errors.isEmpty(), qPrintable(errors.join(QStringLiteral("; "))));
     }
 };
 
