@@ -39,7 +39,7 @@ static const vc_firmware_profile *by_code(int ce) {
 }
 
 static void catalogue(void) {
-    static const int codes[] = {0x0E, 0xBA, 0xB3, 0xB4, 0xB5, 0xB7, 0xC8, 0xE3, 0xE5, 0xE6, 0xE8, 0xE9, 0xEA, 0xC9, 0xEC, 0xF2, 0xF3, 0xF4};
+    static const int codes[] = {0x0E, 0xBA, 0xB3, 0xB4, 0xB5, 0xB7, 0xC8, 0xE3, 0xE5, 0xE6, 0xE8, 0xE9, 0xEA, 0xC9, 0xEC, 0xF2, 0xF3, 0xF4, 0xCB, 0xCC};
     enum { ROWS = (int)(sizeof codes / sizeof codes[0]) };
     int i, seen[256];
     memset(seen, 0, sizeof seen);
@@ -55,8 +55,10 @@ static void catalogue(void) {
             CHECK(r->switch_menu == 4, "%02X menu", r->checksum);
             CHECK((r->modes & VC_FW_12C) == 0 || r->key120 >= 0, "%02X key 12", r->checksum);
             CHECK((r->modes & VC_FW_150) == 0 || r->key150 >= 0, "%02X key 15.0", r->checksum);
+            CHECK((r->modes & VC_FW_151) == 0 || r->key150 >= 0, "%02X key 15.1", r->checksum);
             CHECK((r->modes & VC_FW_152) == 0 || r->key152 >= 0, "%02X key 15.2", r->checksum);
             CHECK((r->modes & VC_FW_16C) == 0 || r->key160 >= 0, "%02X key 16", r->checksum);
+            CHECK((r->modes & VC_FW_153) == 0 || r->key160 >= 0, "%02X key 15.3", r->checksum);
         } else {
             CHECK(r->switch_menu == 0 && r->key120 < 0 && r->key150 < 0 && r->key152 < 0 && r->key160 < 0, "%02X single", r->checksum);
         }
@@ -66,7 +68,8 @@ static void catalogue(void) {
     /* 0.7.7: only stock and 206 are supported; every other 16C pool is UNSUPPORTED, never another layout. */
     for (i = 0; i < ROWS; i++) {
         int l = vc_firmware_profile_at(i)->mem16_layout;
-        CHECK(l == VC_MEM16_STD || l == VC_MEM16_LAYOUT206 || l == VC_MEM16_UNSUPPORTED, "%02X layout %d", vc_firmware_profile_at(i)->checksum, l);
+        CHECK(l == VC_MEM16_STD || l == VC_MEM16_LAYOUT206 || l == VC_MEM16_UNSUPPORTED || l == VC_MEM16_NONE, "%02X layout %d", vc_firmware_profile_at(i)->checksum, l);
+        if (l == VC_MEM16_NONE) CHECK(vc_firmware_profile_at(i)->checksum == 0xCB || vc_firmware_profile_at(i)->checksum == 0xCC, "%02X unexpected empty 16C layout", vc_firmware_profile_at(i)->checksum);
         CHECK(strstr(vc_firmware_profile_at(i)->notes, "176") == NULL && strstr(vc_firmware_profile_at(i)->notes, "616") == NULL, "%02X notes mention 176/616", vc_firmware_profile_at(i)->checksum);
     }
     CHECK(by_code(0xB3)->mem16_layout == VC_MEM16_UNSUPPORTED, "B3");
@@ -103,10 +106,18 @@ static void catalogue(void) {
         CHECK(ec->key120 == 1 && ec->key150 < 0 && ec->key152 == 3 && ec->key160 == 5, "EC keys %d %d %d %d", ec->key120, ec->key150, ec->key152, ec->key160);
         CHECK(strstr(ec->display_name, "ECEC") != NULL && strstr(ec->display_name, "TEST") == NULL, "EC name %s", ec->display_name);
         CHECK(strstr(ec->notes, "12C after reset") != NULL && strstr(ec->notes, "R0–R720") != NULL, "EC notes %s", ec->notes);
+        const vc_firmware_profile *cb = by_code(0xCB), *cc = by_code(0xCC);
+        CHECK(cb && cc, "triple 15.2 rows");
+        CHECK(cb->modes == (VC_FW_151 | VC_FW_152 | VC_FW_153) && cc->modes == (VC_FW_151 | VC_FW_152 | VC_FW_153), "triple modes");
+        CHECK(cb->per_mode_slots && cc->per_mode_slots && cb->switch_menu == 4 && cc->switch_menu == 4, "triple slots/menu");
+        CHECK(cb->key150 == 1 && cb->key152 == 3 && cb->key160 == 5 && cc->key150 == 1 && cc->key152 == 3 && cc->key160 == 5, "triple keys");
+        CHECK(cb->mem16_layout == VC_MEM16_NONE && cc->mem16_layout == VC_MEM16_NONE, "triple has no 16C mode");
+        CHECK(strstr(cc->display_name, "CCCC") != NULL && strstr(cc->notes, "15.1") != NULL, "CCCC name/notes");
+        CHECK(c9->modes == (VC_FW_150 | VC_FW_152 | VC_FW_16C) && c9->key150 == 1 && c9->key152 == 3 && c9->key160 == 5, "C9C9 unchanged");
     }
     for (i = 0; i < ROWS; i++) {
         int ce = vc_firmware_profile_at(i)->checksum;
-        if (ce != 0xE9 && ce != 0xEA && ce != 0xC9 && ce != 0xEC && ce != 0xF2 && ce != 0xF3 && ce != 0xF4) CHECK(!vc_firmware_profile_at(i)->per_mode_slots, "%02X should not keep mode memory", ce);
+        if (ce != 0xE9 && ce != 0xEA && ce != 0xC9 && ce != 0xEC && ce != 0xF2 && ce != 0xF3 && ce != 0xF4 && ce != 0xCB && ce != 0xCC) CHECK(!vc_firmware_profile_at(i)->per_mode_slots, "%02X should not keep mode memory", ce);
     }
     CHECK(strstr(by_code(0xB3)->notes, "alias") != NULL, "B3 note");
 }

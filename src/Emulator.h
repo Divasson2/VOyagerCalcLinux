@@ -38,7 +38,7 @@ struct DisplaySnapshot {
     uint64_t annBits = 0;
     QString text;
     int model = 0;          // 12, 15, 16 (what runs now), 0 = none
-    int variant = 0;        // 120, 150, 152, 160
+    int variant = 0;        // 120, 150, 152, 160, or 151 / 153 on triple 15.2 firmware
     bool operator==(const DisplaySnapshot &o) const {
         return seg == o.seg && dot == o.dot && comma == o.comma && minus == o.minus && annBits == o.annBits
             && model == o.model && variant == o.variant;

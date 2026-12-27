@@ -2,6 +2,7 @@
 // Copyright (c) 2026 José González Divassón
 #include "InspectorPanel.h"
 #include "CalcActions.h"
+#include "Machine.h"
 #include <QItemSelectionModel>
 #include <QShortcut>
 #include <QStyle>
@@ -612,7 +613,9 @@ void InspectorPanel::rebuild() {
     if (!s) return;
 
     // header
-    QString modelName = s->model == 15 && s->variant == 152 ? QStringLiteral("HP-15C (15.2)") : QStringLiteral("HP-%1C").arg(s->model);
+    QString modelName = s->model == 15 && (s->variant == 151 || s->variant == 153)
+        ? QStringLiteral("HP-15C (%1)").arg(Machine::imageName(s->variant, {151, 152, 153}))
+        : s->model == 15 && s->variant == 152 ? QStringLiteral("HP-15C (15.2)") : QStringLiteral("HP-%1C").arg(s->model);
     if (!s->firmwareName.isEmpty()) modelName += QStringLiteral("<br><span style=\"color:gray;font-weight:normal;font-size:small\">%1</span>").arg(s->firmwareName.toHtmlEscaped());
     QString tags;
     auto tag = [&](const QString &t, const QColor &c) { tags += QStringLiteral(" <span style=\"color:%1;border:1px solid %1;font-size:small\">&nbsp;%2&nbsp;</span>").arg(c.name(), t); };

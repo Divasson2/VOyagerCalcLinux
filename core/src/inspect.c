@@ -401,12 +401,14 @@ int vc_inspect_program(vc_calc *c, int first, vc_prog_line *out, int max) {
  * imaginary stack (5, flag 8), R2..R(DIM (i)), matrices A..E, free, program (top, growing down). */
 static uint32_t offp(int p) { return 0x70u + 8u * (uint32_t)(p - 0x10); }
 
-/* The pool of a 15C image (live dump or a 2 KB memory file); variant 150 or 152. */
+/* 15.1 / 15.3 of the triple 15.2 firmware run the same 15.2 program as variant 152. */
+static int pool15_is_152(int variant) { return variant == 152 || variant == 151 || variant == 153; }
+/* The pool of a 15C image (live dump or a 2 KB memory file); variant 150 or 152 (151 / 153 = 15.2). */
 static void pool15_decode(const uint8_t *d, int variant, vc_pool15 *o) {
     int k;
     const uint8_t *mp = d + 0x118;
     memset(o, 0, sizeof *o);
-    o->variant = variant == 152 ? 152 : 150;
+    o->variant = pool15_is_152(variant) ? 152 : 150;
     o->base = o->variant == 152 ? 0x40 : 0xA0;
     o->top = 0x100;
     o->data = mp[6];
@@ -612,7 +614,7 @@ static void put_slot(uint8_t *d, uint32_t off, uint64_t v) {
 static const uint32_t DIM15_OFF[5][2] = { {0x13E, 0x13D}, {0x13C, 0x13B}, {0x13A, 0x139}, {0x146, 0x145}, {0x144, 0x143} };
 
 int vc_image_pool15(const uint8_t mem[VC_MEMORY_SIZE], int variant, vc_pool15 *out) {
-    if (!mem || !out || (variant != 150 && variant != 152)) return VC_ERR_ARG;
+    if (!mem || !out || (variant != 150 && variant != 152 && variant != 151 && variant != 153)) return VC_ERR_ARG;
     pool15_decode(mem, variant, out);
     if (out->data < out->base || out->data > 0x100 || out->pool < out->data || out->pool > 0x100) return VC_ERR_STATE;
     return VC_OK;

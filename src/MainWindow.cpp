@@ -79,13 +79,13 @@ static const QString kFontCredit = QStringLiteral(
 
 QString PendingAction::title() const {
     switch (kind) {
-    case SwitchModel: return QStringLiteral("Switch to the %1?").arg(Machine::variantName(variant));
+    case SwitchModel: return QStringLiteral("Switch to the %1?").arg(Machine::imageName(variant, images));
     case MemoryReset: return QStringLiteral("Reset the calculator's memory?");
     case LoadMemory: return QStringLiteral("Load the memory from %1?").arg(source);
     case LoadMemoryAnyway: return QStringLiteral("The memory from %1 may not fit").arg(source);
     case ActivateModule: return QStringLiteral("Load %1?").arg(moduleName);
     case ResetModuleMemory: return QStringLiteral("Reset %1 memory?").arg(moduleName);
-    default: return QStringLiteral("The memory from %1 is for the HP-%2").arg(source, Machine::variantName(variant));
+    default: return QStringLiteral("The memory from %1 is for the HP-%2").arg(source, Machine::imageName(variant, images));
     }
 }
 QString PendingAction::message() const {
@@ -115,7 +115,7 @@ QString PendingAction::confirmTitle() const {
     case LoadMemoryAnyway: return QStringLiteral("Load Anyway");
     case ActivateModule: return QStringLiteral("Load Without Backup");
     case ResetModuleMemory: return QStringLiteral("Reset Module Memory");
-    default: return QStringLiteral("Switch to %1 and Load").arg(Machine::variantName(variant));
+    default: return QStringLiteral("Switch to %1 and Load").arg(Machine::imageName(variant, images));
     }
 }
 
@@ -470,7 +470,7 @@ void MainWindow::rebuildModelMenu() {
     modelGroup_ = new QActionGroup(this);
     if (fw_.images.empty()) { modelMenu_->addAction(QStringLiteral("No firmware"))->setEnabled(false); return; }
     for (int v : fw_.images) {
-        QAction *a = modelMenu_->addAction(Machine::variantName(v), this, [this, v] { chooseModel(v); });
+        QAction *a = modelMenu_->addAction(Machine::imageName(v, fw_.images), this, [this, v] { chooseModel(v); });
         a->setCheckable(true); a->setData(v); modelGroup_->addAction(a);
         a->setChecked(running_ && snap_.variant == v);
         a->setEnabled(fw_.images.size() > 1 && running_ && !switching_);
@@ -1114,7 +1114,7 @@ void MainWindow::cycleModel() {
 void MainWindow::chooseModel(int v) {
     if (isStock()) return stockUnavailable(QStringLiteral("Switching the model"));
     if (!(fw_.images.size() > 1 && running_ && !switching_) || std::find(fw_.images.begin(), fw_.images.end(), v) == fw_.images.end()) return;
-    PendingAction a; a.kind = PendingAction::SwitchModel; a.variant = v;
+    PendingAction a; a.kind = PendingAction::SwitchModel; a.variant = v; a.images = fw_.images;
     a.keepsMemory = fw_.keepsModeMemory;
     int r = prompts.confirm ? prompts.confirm(a) : 0;
     if (r == 2) backupThenConfirm(a); else if (r == 1) confirm(a);
@@ -1343,7 +1343,7 @@ void MainWindow::offerMemory(const QByteArray &data, const QString &source, int 
         Machine::MemoryCheck verdict = Machine::checkMemory(img, fw, v);
         std::vector<int> others;
         if (!verdict.fits()) { std::vector<int> among; for (int i : imgs) if (i != v) among.push_back(i); others = Machine::identifyMemory(img, fw, among); }
-        QMetaObject::invokeMethod(qApp, [this, guard = QPointer<MainWindow>(this), img, verdict, others, name, src, note] {
+        QMetaObject::invokeMethod(qApp, [this, guard = QPointer<MainWindow>(this), img, verdict, others, name, src, note, imgs] {
             if (!guard) return;
             if (!note.isEmpty()) { memoryImportStatus_ = note; refreshImportStatus(); }
             auto go = [&](const PendingAction &a) {
@@ -1358,7 +1358,7 @@ void MainWindow::offerMemory(const QByteArray &data, const QString &source, int 
             case Machine::MemoryCheck::NeedsMoreMemory: {
                 QString m = QStringLiteral("It uses more registers than the %1 mode this firmware is running has (g MEM gives Error 10, and DIM (i) cannot fix it). "
                                            "It is a memory from the HP-15C (15.2) double-memory mode.").arg(name);
-                if (!others.empty()) { a.kind = PendingAction::SwitchThenLoad; a.variant = others.front(); a.reason = m + QStringLiteral(" Switch the model first (this clears the emulator's memory), then load it."); }
+                if (!others.empty()) { a.kind = PendingAction::SwitchThenLoad; a.variant = others.front(); a.images = imgs; a.reason = m + QStringLiteral(" Switch the model first (this clears the emulator's memory), then load it."); }
                 else { a.kind = PendingAction::LoadMemoryAnyway; a.reason = m; }
                 go(a); break;
             }
@@ -1370,7 +1370,7 @@ void MainWindow::offerMemory(const QByteArray &data, const QString &source, int 
                 if (verdict.kind == Machine::MemoryCheck::Rejected) m += QStringLiteral(", the calculator showed Pr Error with it (its memory would be cleared).");
                 else if (verdict.kind == Machine::MemoryCheck::Changed) m += QStringLiteral(", the calculator started but changed %1 bytes of the registers / program area (it may have cleared them).").arg(verdict.bytes);
                 else m += QStringLiteral(", the calculator did not show anything after ON.");
-                if (!others.empty()) m += QStringLiteral(" It fits the HP-%1: choose that in the Model menu, then try again.").arg(Machine::variantName(others.front()));
+                if (!others.empty()) m += QStringLiteral(" It fits the %1: choose that in the Model menu, then try again.").arg(Machine::imageName(others.front(), imgs));
                 else m += QStringLiteral(" It may be from another model or firmware.");
                 a.kind = PendingAction::LoadMemoryAnyway; a.reason = m; go(a);
             }

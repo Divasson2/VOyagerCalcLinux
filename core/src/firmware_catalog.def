@@ -5,7 +5,9 @@
  * FW(CE byte, display name, exact mode mask, 16C layout, per-mode slots (0/1),
  *    service-menu number (0 = none), canonical selector matrix keys for
  *    12C / 15.0 / 15.2 / 16C (-1 = absent), full human key sequence, notes, sources)
- * Model mask: 12C=1, 15.0=2, 15.2=4, 16C=8. CE byte EA means ChE--EAEAh.
+ * Model mask: 12C=1, 15.0=2, 15.2=4, 16C=8, 15.1=16, 15.3=32. CE byte EA means ChE--EAEAh.
+ * Triple 15.2 rows (CCCC, CBCB) use 15.1+15.2+15.3; leftover C9C9 ROM headers are ignored for those checksums.
+ * On those rows key150 / key160 hold the 15.1 / 15.3 picker keys.
  * Source filenames below identify local firmware documentation, not network dependencies.
  * No ROM bytes or external font data. No undocumented version is inferred from its name.
  * 0.7.7: only two 16C layouts are supported, stock (VC_MEM16_STD) and the 206-slot pool (VC_MEM16_LAYOUT206).
@@ -48,3 +50,7 @@ FW(0xF2, "HP-12C Multi pool206 F2F2", 13, VC_MEM16_LAYOUT206, 1, 4, 1, -1, 3, 5,
 FW(0xF3, "HP-12C Multi pool206 F3F3", 13, VC_MEM16_LAYOUT206, 1, 4, 1, -1, 3, 5, "OFF; hold g + ENTER, press ON, release; 4; i/PV = 12, PMT/FV = 15.2, CHS/7 = 16 (top-row positions 2/3, 4/5, 6/7); ON leaves.", "12C / 15.2 / 16C with separate VMS1 SRAM mode slots. 16C: 206-slot / 1442-byte pool, R0–R720 at WS16 with no program (180 registers at WS64). Boots into 12C after reset; USB sees only the live mode. Same as F2F2 (CLx backspace while typing, no radix mark until the point key) with the F3F3 release changes.", "F3F3 guide")
 
 FW(0xF4, "HP-12C Multi pool206 F4F4", 13, VC_MEM16_LAYOUT206, 1, 4, 1, -1, 3, 5, "OFF; hold g + ENTER, press ON, release; 4; i/PV = 12, PMT/FV = 15.2, CHS/7 = 16 (top-row positions 2/3, 4/5, 6/7); ON leaves.", "12C / 15.2 / 16C with separate VMS1 SRAM mode slots. 16C: 206-slot / 1442-byte pool, R0–R720 at WS16 with no program (180 registers at WS64). Boots into 12C after reset; USB sees only the live mode. As F3F3, plus a CLx+ON toggle (calculator off, hold CLx, press ON) between backspace and the original always-clear CLx. The toggle is a firmware setting kept outside the 2 KB memory image, so it is not part of memory files or USB transfers; VoyagerCalc keeps it while the app runs.", "F4F4 guide")
+
+FW(0xCB, "HP-15C CE triple 15.2 CBCB", VC_FW_151 | VC_FW_152 | VC_FW_153, VC_MEM16_NONE, 1, 4, -1, 1, 3, 5, "OFF; hold g + ENTER, press ON, release; 4; e^x/10^x = 15.1, y^x/1/x = 15.2, CHS/7 = 15.3 (top-row positions 2/3, 4/5, 6/7); ON leaves.", "Three HP-15C 15.2 images named 15.1, 15.2 and 15.3, each with its own VMS1 memory. Built from C9C9; leftover 15.0 / 15.2 / 16C ROM headers remain in flash, but every image runs the 15.2 program. Boots into 15.1 after reset. USB sees only the live image. CBCB is the triple 15.2 build before the 1/2/3+ON shortcuts.", "HP15c-triple-15.2 CBCB")
+
+FW(0xCC, "HP-15C CE triple 15.2 CCCC", VC_FW_151 | VC_FW_152 | VC_FW_153, VC_MEM16_NONE, 1, 4, -1, 1, 3, 5, "OFF; hold g + ENTER, press ON, release; 4; e^x/10^x = 15.1, y^x/1/x = 15.2, CHS/7 = 15.3 (top-row positions 2/3, 4/5, 6/7); ON leaves. From off, hold 1/2/3 and press ON for 15.1 / 15.2 / 15.3.", "Three HP-15C 15.2 images named 15.1, 15.2 and 15.3, each with its own VMS1 memory. Built from C9C9; leftover 15.0 / 15.2 / 16C ROM headers remain in flash, but every image runs the 15.2 program. Wakeup shows the active name for half a second. Boots into 15.1 after reset. USB sees only the live image.", "HP15c-triple-15.2-VMS1-CCCC-Features.pdf")

@@ -5,7 +5,7 @@ CPPFLAGS += -Iinclude -D_POSIX_C_SOURCE=200809L
 SRC     = src/cpu.c src/machine.c src/sha256.c src/inspect.c src/flash_samba.c
 OBJ     = $(SRC:src/%.c=build/%.o)
 
-all: build/libvoyagercore.a build/vcore build/test_lcd build/test_multi build/test_inspect build/test_pool15 build/test_mem16 build/test_layout206 build/test_pool206_fw build/test_matrix15 build/test_firmware build/test_latest_fw build/test_flash_samba
+all: build/libvoyagercore.a build/vcore build/test_lcd build/test_multi build/test_inspect build/test_pool15 build/test_mem16 build/test_layout206 build/test_pool206_fw build/test_matrix15 build/test_firmware build/test_latest_fw build/test_flash_samba build/test_triple152
 
 build/%.o: src/%.c src/cpu.h src/sha256.h src/internal.h src/optables.h src/firmware_catalog.def include/voyager_core.h include/vc_flash.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
@@ -26,6 +26,8 @@ build/test_pool15: tests/test_pool15.c build/libvoyagercore.a
 build/test_matrix15: tests/test_matrix15.c build/libvoyagercore.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< build/libvoyagercore.a -lm -o $@
 build/test_latest_fw: tests/test_latest_fw.c build/libvoyagercore.a
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< build/libvoyagercore.a -o $@
+build/test_triple152: tests/test_triple152.c build/libvoyagercore.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< build/libvoyagercore.a -o $@
 build/test_firmware: tests/test_firmware.c build/libvoyagercore.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< build/libvoyagercore.a -o $@

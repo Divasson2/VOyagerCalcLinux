@@ -105,17 +105,33 @@ int Emulator::KnownFirmware::keyFor(int variant) const {
     auto it = switchKeys.find(variant);
     return it == switchKeys.end() ? -1 : it->second;
 }
-QString Emulator::KnownFirmware::modeNames() const {
-    QStringList names;
-    for (int v : variants) {
+static QString imageNameFor(int v, const std::vector<int> &images) {
+    const bool triple = (std::find(images.begin(), images.end(), 151) != images.end()
+                         && std::find(images.begin(), images.end(), 152) != images.end()
+                         && std::find(images.begin(), images.end(), 153) != images.end())
+        || std::find(images.begin(), images.end(), 151) != images.end()
+        || std::find(images.begin(), images.end(), 153) != images.end()
+        || v == 151 || v == 153;
+    if (triple) {
         switch (v) {
-        case 120: names << QStringLiteral("12C"); break;
-        case 150: names << QStringLiteral("15C"); break;
-        case 152: names << QStringLiteral("15C (15.2)"); break;
-        case 160: names << QStringLiteral("16C"); break;
-        default: names << QString::number(v); break;
+        case 151: return QStringLiteral("15.1");
+        case 152: return QStringLiteral("15.2");
+        case 153: return QStringLiteral("15.3");
+        default: break;
         }
     }
+    switch (v) {
+    case 120: return QStringLiteral("12C");
+    case 150: return QStringLiteral("15C");
+    case 152: return QStringLiteral("15C (15.2)");
+    case 160: return QStringLiteral("16C");
+    default: return QString::number(v);
+    }
+}
+
+QString Emulator::KnownFirmware::modeNames() const {
+    QStringList names;
+    for (int v : variants) names << imageNameFor(v, variants);
     return names.join(QStringLiteral(" / "));
 }
 
@@ -124,13 +140,21 @@ static Emulator::KnownFirmware knownFrom(const vc_firmware_profile &p) {
     k.checksum = p.checksum;
     k.code = QStringLiteral("%1%1").arg(p.checksum, 2, 16, QChar(u'0')).toUpper();
     k.displayName = QString::fromUtf8(p.display_name);
-    const int modes[][2] = {{120, VC_FW_12C}, {150, VC_FW_150}, {152, VC_FW_152}, {160, VC_FW_16C}};
-    for (auto &m : modes) if (p.modes & unsigned(m[1])) k.variants.push_back(m[0]);
+    const bool triple = (p.modes & VC_FW_151) && (p.modes & VC_FW_153);
+    if (triple) {
+        const int modes[][2] = {{151, VC_FW_151}, {152, VC_FW_152}, {153, VC_FW_153}};
+        for (auto &m : modes) if (p.modes & unsigned(m[1])) k.variants.push_back(m[0]);
+        const int keys[][2] = {{151, p.key150}, {152, p.key152}, {153, p.key160}};
+        for (auto &m : keys) if (m[1] >= 0) k.switchKeys[m[0]] = m[1];
+    } else {
+        const int modes[][2] = {{120, VC_FW_12C}, {150, VC_FW_150}, {152, VC_FW_152}, {160, VC_FW_16C}};
+        for (auto &m : modes) if (p.modes & unsigned(m[1])) k.variants.push_back(m[0]);
+        const int keys[][2] = {{120, p.key120}, {150, p.key150}, {152, p.key152}, {160, p.key160}};
+        for (auto &m : keys) if (m[1] >= 0) k.switchKeys[m[0]] = m[1];
+    }
     k.layout = Emulator::Memory16Layout(p.mem16_layout);
     k.perModeSlots = p.per_mode_slots != 0;
     k.switchMenu = p.switch_menu;
-    const int keys[][2] = {{120, p.key120}, {150, p.key150}, {152, p.key152}, {160, p.key160}};
-    for (auto &m : keys) if (m[1] >= 0) k.switchKeys[m[0]] = m[1];
     k.switchMethod = QString::fromUtf8(p.switch_method);
     k.notes = QString::fromUtf8(p.notes);
     k.sources = QString::fromUtf8(p.sources);
@@ -156,9 +180,12 @@ QString Emulator::firmwareIdentification() const {
     return QStringLiteral("Unknown firmware, layout detected as ") + text;
 }
 QString Emulator::firmwareProfileDetails() const {
-    if (auto p = knownFirmware())
-        return QStringLiteral("Modes: %1. 16C: %2. Per-mode memory slots: %3.\n%4\n%5")
-            .arg(p->modeNames(), layoutTitle(p->layout), p->perModeSlots ? QStringLiteral("yes") : QStringLiteral("no"), p->switchMethod, p->notes);
+    if (auto p = knownFirmware()) {
+        const bool has16 = std::find(p->variants.begin(), p->variants.end(), 160) != p->variants.end();
+        const QString sixteen = has16 ? QStringLiteral("16C: %1. ").arg(layoutTitle(p->layout)) : QString();
+        return QStringLiteral("Modes: %1. %2Per-mode memory slots: %3.\n%4\n%5")
+            .arg(p->modeNames(), sixteen, p->perModeSlots ? QStringLiteral("yes") : QStringLiteral("no"), p->switchMethod, p->notes);
+    }
     const QString code = firmwareChecksum();
     return QStringLiteral("No confirmed catalogue entry for CE %1. ROM-based layout detection is used; an inspector override is available. Mode-memory retention is not assumed.")
         .arg(code.isEmpty() ? QStringLiteral("unknown") : code);

@@ -149,6 +149,8 @@ void ProgramDocument::prefill(const ProgramAnalysis &a) {
 
 QString ProgramDocumentInfo::modelNameFor(int variant, int model) {
     if (variant == 152) return QStringLiteral("HP-15C (15.2)");
+    if (variant == 151) return QStringLiteral("HP-15C (15.1)");
+    if (variant == 153) return QStringLiteral("HP-15C (15.3)");
     if (variant == 150) return QStringLiteral("HP-15C");
     return QStringLiteral("HP-%1C").arg(model);
 }

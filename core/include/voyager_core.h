@@ -94,16 +94,19 @@ int        vc_load_firmware(vc_calc *c, const uint8_t *data, size_t len);
  * calculator's own model switch at run time (it looks at the Nut ROM the firmware runs).
  * Apps should poll it (it is cheap) and switch the keyboard skin when it changes. */
 int        vc_model(const vc_calc *c);
-/* Active ROM in more detail: 120, 150 (15C 15.0), 152 (15C 15.2 long memory), 160. */
+/* Active ROM in more detail: 120, 150 (15C 15.0), 152 (15C 15.2 long memory), 160.
+ * Triple 15.2 firmware (CCCC / CBCB) reports 151, 152 or 153 for the 15.1 / 15.2 / 15.3 images. */
 int        vc_model_variant(const vc_calc *c);
 /* Firmware family: VC_MODEL_16C, VC_MODEL_15C or VC_FAMILY_MULTI. A 15C-family firmware
  * can also be a multi-ROM build (15 / 15.2 / 16): vc_model always tells what runs now. */
 int        vc_firmware_family(const vc_calc *c);
 /* Bit set of VC_CAP_*; 0 when no firmware is loaded. */
 unsigned   vc_capabilities(const vc_calc *c);
-/* Calculator images (Nut ROMs) in the firmware, as variants (120, 150, 152, 160), in the order
- * the calculator's own model menu (g-ENTER-ON, 4) lists them; up to max. Returns the count
- * (1 for single-image firmware), or an error. Found by the ROM header in the flash image. */
+/* Calculator images in the firmware, as variants (120, 150, 152, 160, or 151 / 152 / 153 on
+ * triple 15.2 firmware), in the order the calculator's own model menu (g-ENTER-ON, 4) lists
+ * them; up to max. Returns the count (1 for single-image firmware), or an error. Found by the
+ * ROM header in the flash image, or from the known-firmware profile when that profile names
+ * the three 15.2 images. */
 int        vc_firmware_images(const vc_calc *c, int *variants, int max);
 /* The checksum the calculator shows as XYXY, as the byte XY (0..255), or -1 (image too short). */
 int        vc_firmware_checksum(const vc_calc *c);
@@ -271,7 +274,8 @@ int vc_inspect_imag(vc_calc *c, int reg, vc_value *out);   /* VC_REG_X..VC_REG_L
 int vc_inspect_matrix(vc_calc *c, int m, int row, int col, vc_value *out);   /* 1-based row, col */
 
 /* --- HP-15C matrices in a 2 KB memory image (0.7.2, the Matrix Editor) --------------------------
- * The same pool as vc_inspect_pool15, read from an image (variant 150 or 152: the running 15C mode). */
+ * The same pool as vc_inspect_pool15, read from an image (variant 150 or 152: the running 15C mode;
+ * 151 and 153 are the other 15.2 images of triple 15.2 firmware and decode as 15.2). */
 int vc_image_pool15(const uint8_t mem[VC_MEMORY_SIZE], int variant, vc_pool15 *out);
 int vc_image_matrix15(const uint8_t mem[VC_MEMORY_SIZE], int variant, int m, int row, int col, vc_value *out);
 /* Can matrix m (0..4 = A..E) be dimensioned rows x cols (0..99 each)? VC_OK or VC_ERR_ARG (does not
@@ -322,7 +326,8 @@ enum { VC_MEM16_NONE = 0, VC_MEM16_STD = 1, VC_MEM16_ANY = 4, VC_MEM16_LAYOUT206
 /* Known firmware metadata; all records live in src/firmware_catalog.def.
  * CE codes are checksums, not cryptographic identities: lookup additionally requires
  * the exact embedded model set. No firmware or ROM bytes are in the catalogue. */
-enum { VC_FW_12C = 1, VC_FW_150 = 2, VC_FW_152 = 4, VC_FW_16C = 8 };
+enum { VC_FW_12C = 1, VC_FW_150 = 2, VC_FW_152 = 4, VC_FW_16C = 8,
+       VC_FW_151 = 16, VC_FW_153 = 32 };
 typedef struct {
     int checksum;
     const char *display_name;

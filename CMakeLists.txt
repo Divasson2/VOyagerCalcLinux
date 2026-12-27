@@ -107,7 +107,7 @@ function(vc_test name)
     set_target_properties(tst_${name} PROPERTIES WIN32_EXECUTABLE OFF)
   endif()
 endfunction()
-set(VC_TESTS facemodel emulator widget models machine inspector analysis document link portusb pdf app selftest speed matrix manz calcactions layout pool206 programtext programedit programui)
+set(VC_TESTS facemodel emulator widget models machine inspector analysis document link portusb pdf app selftest speed matrix manz calcactions layout pool206 programtext programedit programui triple152)
 add_executable(test_layout206 core/tests/test_layout206.c)
 target_link_libraries(test_layout206 PRIVATE voyagercore)
 add_test(NAME layout206 COMMAND test_layout206)
@@ -117,6 +117,9 @@ add_test(NAME pool206fw COMMAND test_pool206_fw)   # reads VC_FIRMWARE_DIR; skip
 add_executable(test_flash_samba core/tests/test_flash_samba.c)
 target_link_libraries(test_flash_samba PRIVATE voyagercore)
 add_test(NAME flash_samba COMMAND test_flash_samba)
+add_executable(test_triple152 core/tests/test_triple152.c)
+target_link_libraries(test_triple152 PRIVATE voyagercore)
+add_test(NAME core_triple152 COMMAND test_triple152)   # reads VC_FIRMWARE_DIR; catalogue checks always run
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME convert16c COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_convert_16c_memory.py)   # tools/convert_16c_memory.py
