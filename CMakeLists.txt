@@ -17,6 +17,11 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Test)
+# llvm-mingw Qt kits from aqt can ship with zstd disabled. Host rcc 6.8 would otherwise emit
+# zstd-compressed resources that the Windows Qt libraries cannot register (undefined qResourceFeatureZstd).
+if(WIN32 AND DEFINED QT_FEATURE_zstd AND NOT QT_FEATURE_zstd)
+  set_source_files_properties(resources/voyagercalc.qrc PROPERTIES AUTORCC_OPTIONS "--no-zstd")
+endif()
 
 # --- the emulator core (plain C11) --------------------------------------
 set(CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/core")
