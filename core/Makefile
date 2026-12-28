@@ -5,7 +5,7 @@ CPPFLAGS += -Iinclude -D_POSIX_C_SOURCE=200809L
 SRC     = src/cpu.c src/machine.c src/sha256.c src/inspect.c src/flash_samba.c
 OBJ     = $(SRC:src/%.c=build/%.o)
 
-all: build/libvoyagercore.a build/vcore build/test_lcd build/test_multi build/test_inspect build/test_pool15 build/test_mem16 build/test_layout206 build/test_pool206_fw build/test_matrix15 build/test_firmware build/test_latest_fw build/test_flash_samba build/test_triple152
+all: build/libvoyagercore.a build/vcore build/test_lcd build/test_multi build/test_inspect build/test_pool15 build/test_mem16 build/test_layout206 build/test_pool206_fw build/test_matrix15 build/test_firmware build/test_latest_fw build/test_flash_samba build/test_triple152 build/test_prog15list
 
 build/%.o: src/%.c src/cpu.h src/sha256.h src/internal.h src/optables.h src/firmware_catalog.def include/voyager_core.h include/vc_flash.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
@@ -43,3 +43,5 @@ clean:
 
 build/test_flash_samba: tests/test_flash_samba.c build/libvoyagercore.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< build/libvoyagercore.a -o $@
+build/test_prog15list: tests/test_prog15list.c src/inspect.c src/internal.h src/optables.h include/voyager_core.h | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) tests/test_prog15list.c src/inspect.c -lm -o $@

@@ -125,6 +125,14 @@ add_test(NAME flash_samba COMMAND test_flash_samba)
 add_executable(test_triple152 core/tests/test_triple152.c)
 target_link_libraries(test_triple152 PRIVATE voyagercore)
 add_test(NAME core_triple152 COMMAND test_triple152)   # reads VC_FIRMWARE_DIR; catalogue checks always run
+# inspect.c plus a stubbed dump: 15.2 listings longer than 896 bytes, no firmware needed
+add_executable(test_prog15list core/tests/test_prog15list.c core/src/inspect.c)
+target_include_directories(test_prog15list PRIVATE "${CORE_DIR}/include" "${CORE_DIR}/src")
+if(NOT MSVC)
+  target_link_libraries(test_prog15list PRIVATE m)
+endif()
+add_test(NAME prog15list COMMAND test_prog15list)
+set_tests_properties(prog15list PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/core")
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME convert16c COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_convert_16c_memory.py)   # tools/convert_16c_memory.py

@@ -18,7 +18,9 @@
  *   HP-15C       R0 = Nut 0x10, R1 = 0x11, I = 0x12, LAST X = 0x13, Nut 0x15 = data-register
  *                window (top byte: first address + 0x10; low byte: last address + 0x10),
  *                R2.. linear from there; flags in Nut 0x1A; program from Nut 0xFF down
- *                (dump 0x7E8), pointers in Nut 0x16 (last) / 0x17 (current).
+ *                (dump 0x7E8), pointers in Nut 0x16 (last) / 0x17 (current). 15.0 pool
+ *                starts at Nut 0xA0; 15.2 starts at 0x40, so a long 15.2 program can
+ *                end below Nut 0x80 (more than 896 bytes).
  *   HP-12C       LAST X 0x740, R0 0x720, R1-R6 0x6F0.., R7-R.9 0x770.., FV 0x748 .. n 0x768.
  *                Program: line 01 = byte 6 of dump 0x7E0, lines 02-08 = bytes 0-6 of 0x7D8, then 7 lines
  *                per register downwards (0x7D0 = lines 09-15 ... 0x770 = R7 = lines 93-99). Dump 0x7E0
@@ -209,9 +211,13 @@ static int solver_ran15(const uint8_t *d) {
     for (i = 0; i < 7; i++) s03 |= d[0x88 + i];
     return (d[0x116] >> 4) == 0xF && s03 != 0;
 }
+/* 15.2 pool starts at Nut 0x40 (192 registers, 1344 bytes). 15.0 starts at 0xA0.
+ * Registers 0x80..0xFF hold only 896 bytes, so a 15.2 program can end below 0x80. */
+#define PROG15_LOW  0x40
+#define PROG15_MAX_BYTES ((0x100 - PROG15_LOW) * 7)
 static int prog15_index(uint64_t p) {     /* pointer -> byte index from the top (or -1) */
     int reg = (int)(p & 0xFF), pos = (int)((p >> 8) & 0xF);
-    if (reg < 0x80 || pos == 0) return -1;
+    if (reg < PROG15_LOW || pos == 0) return -1;
     return (0xFF - reg) * 7 + pos - 1;
 }
 static int byte15(const layout *L, int i) {
@@ -223,7 +229,7 @@ static int walk15(const layout *L, int stop_index, int *line_at) {
     int end = prog15_index(slot(L->d, off15(0x16))), i = 0, n = 0;
     if (line_at) *line_at = 0;
     if (end < 0) return 0;
-    while (i <= end && n < 1000) {
+    while (i <= end && n < PROG15_MAX_BYTES) {
         n++;
         if (line_at && i == stop_index) *line_at = n;
         i += OP15_LEN[byte15(L, i)] == 2 ? 2 : 1;
@@ -375,7 +381,7 @@ int vc_inspect_program(vc_calc *c, int first, vc_prog_line *out, int max) {
     if (L.model == VC_MODEL_15C) {
         int end = prog15_index(slot(L.d, off15(0x16))), i = 0, ln = 0;
         if (end < 0) return 0;
-        while (i <= end && n < max && ln < 1000) {
+        while (i <= end && n < max && ln < PROG15_MAX_BYTES) {
             uint8_t b[2] = {(uint8_t)byte15(&L, i), (uint8_t)byte15(&L, i + 1)};
             int len = OP15_LEN[b[0]] == 2 && OP15X[b[0]] ? 2 : 1;
             ln++;
