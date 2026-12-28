@@ -23,6 +23,9 @@ table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; }
 table.grid th, table.grid td { border: 1px solid #d5d0c6; padding: 3.5pt 5pt; vertical-align: top; text-align: left; }
 table.grid th { background: #1d2a3a; color: #fff; font-weight: bold; }
 table.grid tr:nth-child(even) td { background: #faf8f4; }
+table.grid tr { page-break-inside: avoid; }
+ul.intro-list { margin: 2pt 0 4pt; font-size: 9pt; }
+ul.intro-list li { margin: 0.4pt 0; line-height: 1.26; }
 .fn { display: block; font-size: 7.6pt; color: #777; }
 .keytable { columns: 1; }
 table.keys { font-size: 8.4pt; }
@@ -57,3 +60,6 @@ figcaption { font-size: 8.2pt; color: #555; margin-top: 4pt; }
 #toc li.l2 { padding-left: 16pt; font-size: 9pt; }
 #toc a { color: #222; }
 #toc a::after { content: leader('.') target-counter(attr(href), page); color: #666; font-weight: normal; }
+
+figure.overlay-fig { margin: 6pt 0 8pt; text-align: center; page-break-inside: avoid; }
+figure.overlay-fig img { width: 84%; border: 1px solid #444; border-radius: 3pt; }
