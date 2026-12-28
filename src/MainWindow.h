@@ -17,6 +17,7 @@
 #include "ProgramText.h"
 #include <map>
 #include <deque>
+#include <vector>
 #include "usb/CalculatorLink.h"
 #include "usb/HidTransport.h"
 #include <QMainWindow>
@@ -48,6 +49,7 @@ class WelcomeWidget;
 struct PendingAction {
     enum Kind { SwitchModel, MemoryReset, LoadMemory, LoadMemoryAnyway, SwitchThenLoad, ActivateModule, ResetModuleMemory } kind = SwitchModel;
     int variant = 0;
+    std::vector<int> images;    // firmware images, so 15.2 on triple firmware is named 15.2
     bool keepsMemory = false;   // HP-16C Enhanced (E9E9): each mode keeps its own memory
     QByteArray data;
     QString source, reason;

@@ -16,7 +16,7 @@ namespace vc {
 
 struct SavedState {
     QByteArray memory;       // 2 KB VoyagerSave image
-    int variant = 0;         // 120 / 150 / 152 / 160: which ROM was running
+    int variant = 0;         // 120 / 150 / 152 / 160, or 151 / 153 on triple 15.2 firmware
     QString firmwareId;      // SHA-256 of the firmware file it belongs to
     std::map<int, QByteArray> modeMemory;  // per-model images kept by the app when firmware would clear memory
     QByteArray toJson() const;
@@ -77,7 +77,10 @@ public:
     /// 15C: DIM matrix m (0..4) to rows x cols and store raw (row-major BCD) in the memory, as the Matrix Editor's Apply. Throws Error.
     void writeMatrix15(int m, int rows, int cols, const std::vector<uint64_t> &raw);
 
-    static QString variantName(int v);           // "12C", "15C", "15C (15.2)", "16C"
+    static QString variantName(int v);           // "12C", "15C", "15C (15.2)", "16C", "15.1", "15.3"
+    static QString imageName(int v, const std::vector<int> &images);  // 15.1 / 15.2 / 15.3 on triple 15.2 firmware
+    static bool is15CVariant(int v);             // 150, 151, 152 or 153
+    static bool isTriple152(const std::vector<int> &images);          // 15.1 + 15.2 + 15.3
     static bool isEnhanced16C152(const std::vector<int> &images);           // E9E9-style image set: 16C + 15.2 only
     /// Catalogue policy. Unknown versions do not promise per-mode memory.
     bool keepsMemoryOnModelSwitch() const;

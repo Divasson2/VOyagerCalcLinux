@@ -132,9 +132,9 @@ static void print_inspect(vc_calc *c) {
         if (!vc_inspect_register(c, i, &v)) printf("%-6s %016llx  %s  (%s)\n", v.name, (unsigned long long)(v.kind == VC_VAL_INT ? v.word : v.raw), v.text, v.dec);
 }
 static void print_list(vc_calc *c) {
-    vc_inspect_info in; static vc_prog_line p[1000]; int i, n;
+    vc_inspect_info in; static vc_prog_line p[1344]; int i, n;
     if (vc_inspect(c, &in) || !in.has_program) { printf("program: not available\n"); return; }
-    n = vc_inspect_program(c, 1, p, 1000);
+    n = vc_inspect_program(c, 1, p, 1344);
     printf("program: %d lines, at line %03d\n", n, in.line);
     for (i = 0; i < n; i++) printf("%03d- %-10s %s%s%s\n", p[i].line, p[i].keys, p[i].prefix ? (char[]){p[i].prefix, ' ', 0} : "", "", p[i].mnemonic);
 }

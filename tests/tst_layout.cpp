@@ -62,9 +62,9 @@ private slots:
 
     void catalogueHasEighteenConfirmedRows() {          // 0.7.7: + C9C9 and ECEC (pool206 wrappers)
         const auto rows = Emulator::knownFirmwareCatalogue();
-        QCOMPARE(rows.size(), 18u);   // 0.7.9: + F2F2, F3F3, F4F4
+        QCOMPARE(rows.size(), 20u);   // 0.7.9: + F2F2, F3F3, F4F4; triple 15.2: + CBCB, CCCC
         QSet<QString> codes;
-        const Emulator::KnownFirmware *eaea = nullptr, *e9 = nullptr, *b3 = nullptr, *e3 = nullptr, *c8 = nullptr, *e8 = nullptr;
+        const Emulator::KnownFirmware *eaea = nullptr, *e9 = nullptr, *b3 = nullptr, *e3 = nullptr, *c8 = nullptr, *e8 = nullptr, *c9 = nullptr, *cccc = nullptr, *cbcb = nullptr;
         for (const auto &r : rows) {
             QVERIFY(!r.displayName.isEmpty());
             QVERIFY(!r.notes.isEmpty());
@@ -79,8 +79,11 @@ private slots:
             if (r.code == "E3E3") e3 = &r;
             if (r.code == "C8C8") c8 = &r;
             if (r.code == "E8E8") e8 = &r;
+            if (r.code == "C9C9") c9 = &r;
+            if (r.code == "CCCC") cccc = &r;
+            if (r.code == "CBCB") cbcb = &r;
         }
-        QVERIFY(eaea && e9 && b3 && e3 && c8 && e8);
+        QVERIFY(eaea && e9 && b3 && e3 && c8 && e8 && c9 && cccc && cbcb);
         QCOMPARE(eaea->layout, Emulator::Memory16Layout::Layout206);
         QVERIFY(eaea->perModeSlots);
         QCOMPARE(eaea->displayName, QString("HP-16C Enhanced EAEA"));
@@ -99,16 +102,27 @@ private slots:
         QCOMPARE(e3->layout, Emulator::Memory16Layout::Unsupported);
         QCOMPARE(e8->layout, Emulator::Memory16Layout::Unsupported);
         for (const auto &r : rows) {
+            const bool triple = r.code == "CCCC" || r.code == "CBCB";
             QVERIFY2(r.layout == Emulator::Memory16Layout::Standard || r.layout == Emulator::Memory16Layout::Layout206
-                     || r.layout == Emulator::Memory16Layout::Unsupported, qPrintable(r.code));
+                     || r.layout == Emulator::Memory16Layout::Unsupported
+                     || (triple && r.layout == Emulator::Memory16Layout::Automatic), qPrintable(r.code));
             QVERIFY2(!r.notes.contains("176") && !r.notes.contains("616"), qPrintable(r.code));
         }
         QCOMPARE(c8->variants, (std::vector<int>{150, 152, 160}));
         QCOMPARE(c8->layout, Emulator::Memory16Layout::Standard);
         QCOMPARE(e8->keyFor(160), 5);
+        QCOMPARE(c9->variants, (std::vector<int>{150, 152, 160}));
+        QCOMPARE(c9->modeNames(), QString("15C / 15C (15.2) / 16C"));
+        QCOMPARE(cccc->variants, (std::vector<int>{151, 152, 153}));
+        QCOMPARE(cccc->modeNames(), QString("15.1 / 15.2 / 15.3"));
+        QCOMPARE(cccc->keyFor(151), 1);
+        QCOMPARE(cccc->keyFor(152), 3);
+        QCOMPARE(cccc->keyFor(153), 5);
+        QVERIFY(cccc->perModeSlots);
+        QCOMPARE(cbcb->variants, (std::vector<int>{151, 152, 153}));
         int keeping = 0;
-        for (const auto &r : rows) if (r.perModeSlots) { ++keeping; QVERIFY(r.code == "E9E9" || r.code == "EAEA" || r.code == "C9C9" || r.code == "ECEC" || r.code == "F2F2" || r.code == "F3F3" || r.code == "F4F4"); }
-        QCOMPARE(keeping, 7);
+        for (const auto &r : rows) if (r.perModeSlots) { ++keeping; QVERIFY(r.code == "E9E9" || r.code == "EAEA" || r.code == "C9C9" || r.code == "ECEC" || r.code == "F2F2" || r.code == "F3F3" || r.code == "F4F4" || r.code == "CBCB" || r.code == "CCCC"); }
+        QCOMPARE(keeping, 9);
         QCOMPARE(Emulator::memory16Slots(Emulator::Memory16Layout::Layout206), 206);
         QCOMPARE(Emulator::memory16Slots(Emulator::Memory16Layout::Standard), 29);
         QCOMPARE(Emulator::memory16Slots(Emulator::Memory16Layout::Unsupported), 0);

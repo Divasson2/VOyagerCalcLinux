@@ -538,7 +538,16 @@ static void update_active_model(vc_calc *c) {
     int w = rom_word(c, rb, 5);
     if (w == 0x14F) { c->model = VC_MODEL_12C; c->variant = 120; }
     else if (w == 0x0FF) { c->model = VC_MODEL_16C; c->variant = 160; }
-    else if (w == 0x10F) { c->model = VC_MODEL_15C; c->variant = rom_word(c, rb, 0x356) == 0x40 && rom_word(c, rb, 0xBE9) == 0x40 ? 152 : 150; }
+    else if (w == 0x10F) {
+        c->model = VC_MODEL_15C;
+        c->variant = rom_word(c, rb, 0x356) == 0x40 && rom_word(c, rb, 0xBE9) == 0x40 ? 152 : 150;
+        /* Triple 15.2 firmware runs the same 15.2 ROM in every image. The active image is a
+         * firmware slot index at SRAM 0x20003004 (0 = 15.1, 1 = 15.2, 2 = 15.3). */
+        if (c->profile && (c->profile->modes & (VC_FW_151 | VC_FW_153))) {
+            unsigned slot = rd32(c, 0x20003004) & 255u;
+            if (slot <= 2) c->variant = 151 + (int)slot;
+        }
+    }
 }
 /* Every Nut ROM image starts with the same words 1..4 (0x04E 0x270 0x238 0x2EE); word 5 says
  * which calculator it is (see update_active_model). Scan the image for them. */
@@ -549,12 +558,20 @@ static int variant_at(vc_calc *c, uint32_t rb) {
     if (w == 0x10F) return rom_word(c, rb, 0x356) == 0x40 && rom_word(c, rb, 0xBE9) == 0x40 ? 152 : 150;
     return 0;
 }
+static int triple152_profile(const vc_firmware_profile *p) {
+    return p && (p->modes & (VC_FW_151 | VC_FW_153)) == (VC_FW_151 | VC_FW_153) && (p->modes & VC_FW_152);
+}
 int vc_firmware_images(const vc_calc *c, int *variants, int max) {
     static const int ORDER[4] = {120, 150, 152, 160};
+    static const int TRIPLE[3] = {151, 152, 153};
     int found[4] = {0}, n = 0, k;
     uint32_t o;
     if (!c || (!variants && max > 0) || max < 0) return VC_ERR_ARG;
     if (!c->img || c->family == VC_MODEL_NONE) return VC_ERR_STATE;
+    if (triple152_profile(c->profile)) {
+        for (k = 0; k < 3; k++) { if (n < max) variants[n] = TRIPLE[k]; n++; }
+        return n;
+    }
     for (o = 0; o + 12 <= c->img_len; o += 2) {
         const uint8_t *p = c->img + o;
         if (p[2] != 0x4E || p[3] != 0 || p[4] != 0x70 || p[5] != 2 || p[6] != 0x38 || p[7] != 2 || p[8] != 0xEE || p[9] != 2) continue;
@@ -600,6 +617,12 @@ static const vc_firmware_profile *match_known_profile(vc_calc *c) {
         modes |= variants[j] == 120 ? VC_FW_12C : variants[j] == 150 ? VC_FW_150 : variants[j] == 152 ? VC_FW_152 : variants[j] == 160 ? VC_FW_16C : 0;
     for (i = 0; i < vc_firmware_profile_count(); i++)
         if (FIRMWARE_CATALOG[i].checksum == c->checksum && FIRMWARE_CATALOG[i].modes == modes) return &FIRMWARE_CATALOG[i];
+    /* CCCC / CBCB keep C9C9's leftover 15.0 / 15.2 / 16C ROM headers, so the ROM scan still
+     * reports modes 15.0+15.2+16C. Match those checksums to the triple 15.2 catalogue rows. */
+    if (modes == (VC_FW_150 | VC_FW_152 | VC_FW_16C))
+        for (i = 0; i < vc_firmware_profile_count(); i++)
+            if (FIRMWARE_CATALOG[i].checksum == c->checksum && triple152_profile(&FIRMWARE_CATALOG[i]))
+                return &FIRMWARE_CATALOG[i];
     return infer_profile(c, modes);
 }
 int vc_model_variant(const vc_calc *c) { if (!c) return 0; update_active_model((vc_calc *)c); return c->variant ? c->variant : c->model * 10; }

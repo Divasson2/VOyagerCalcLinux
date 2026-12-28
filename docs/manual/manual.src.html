@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>VoyagerCalc 0.7.9 User Manual</title>
+<title>VoyagerCalc 1.1.1 User Manual</title>
 <link rel="stylesheet" href="manual.css">
 </head>
 <body>
@@ -10,19 +10,19 @@
 <!-- ============ COVER ============ -->
 <section class="cover">
   <div class="cover-top">
-    <div class="brand">The Calculator Store · thecalculatorstore.com</div>
+    <div class="brand">Desktop Emulator &amp; USB Companion</div>
     <h1>VoyagerCalc</h1>
-    <div class="subtitle">User Manual · Version 0.7.9</div>
-    <div class="tagline">Desktop emulator for the HP-16C CE and HP-15C CE Voyager calculators<br>(and the HP-12C CE) — runs the firmware of your own calculator</div>
+    <div class="subtitle">User Manual · Version 1.1.1</div>
+    <div class="tagline">Desktop emulator and USB firmware tool for the HP-16C CE, HP-15C CE and HP-12C CE Voyager calculators — runs the firmware of your own calculator</div>
   </div>
   <img class="cover-img" src="img/voyagercalc-16c-web.jpg" alt="VoyagerCalc running the HP-16C">
   <div class="cover-platforms">
-    <span>macOS</span><span>Windows 10/11 x64 · arm64</span><span>Linux x86_64 · arm64</span>
+    <span>macOS (Universal)</span><span>Windows 10/11 (x64 &amp; ARM64)</span><span>Linux (x86_64 &amp; arm64)</span>
   </div>
   <div class="cover-foot">
-    Free software, MIT licence · Version 0.7.9, December 2026<br>
+    Free open-source software (MIT License) · Version 1.1.1, December 2026<br>
     Calculator photographs (front and back) by Warren Young<br>
-    <span class="small">Not affiliated with, endorsed by or sponsored by HP Inc. “HP” and the calculator model names belong to their owners.</span>
+    <span class="small">Unofficial, experimental software and documentation. Not made, supported, or endorsed by HP Inc. or its licensees.</span>
   </div>
 </section>
 
@@ -34,91 +34,49 @@
 
 <!-- ============ 1 INTRO ============ -->
 <h1 id="intro">1. Introduction</h1>
-<p><b>VoyagerCalc</b> is a free desktop application, published by The Calculator Store, that puts an HP Voyager calculator on your computer screen. It does not imitate the calculator with its own maths: it <b>emulates the ARM chip</b> inside the HP Collector’s Edition (CE) calculators and runs the <b>firmware file of your own calculator</b> on it. The calculator on screen therefore behaves exactly as that firmware does.</p>
-<p>Version 0.7.9 supports the <b>HP-16C CE</b> (computer scientist / programmer’s calculator) and the <b>HP-15C CE</b> (scientific calculator), and also the <b>HP-12C CE</b> (financial calculator), which this manual mentions only where it behaves differently.</p>
+<p><b>VoyagerCalc</b> is a free, open-source desktop application that puts an HP Voyager Collector’s Edition calculator on your computer screen and connects to your real calculator over USB. Rather than imitating the calculator with separate maths routines, VoyagerCalc <b>emulates the ARM microcontroller</b> inside the HP Collector’s Edition (CE) calculators and runs the <b>firmware file of your own calculator</b> directly. The calculator on screen therefore behaves exactly as that firmware does.</p>
+<p>VoyagerCalc 1.1.1 supports the <b>HP-16C CE</b> (computer scientist / programmer’s calculator), the <b>HP-15C CE</b> (scientific calculator), and the <b>HP-12C CE</b> (financial calculator).</p>
 
-<h3>What you can do with it</h3>
-<ul>
+<div class="warn" style="margin:6pt 0; padding:5pt 8pt;">
+  <b>Important Disclaimer — Please Read Before Use</b><br>
+  VoyagerCalc, any unofficial firmware, and this documentation are <b>unofficial, experimental, and not made, supported, or endorsed by HP Inc. or its licensees</b>. They are provided <b>“as is”</b>, without warranty of any kind, express or implied, and are used and installed <b>entirely at your own risk</b>. Flashing firmware to a calculator <b>may void the manufacturer’s warranty</b>, and a failed flash, low batteries, or an incompatible unit can leave a calculator unusable. <b>Always back up your calculator’s memory and firmware before making any changes.</b>
+</div>
+
+<h3 style="margin-top:8pt;">What you can do with it</h3>
+<ul class="intro-list">
   <li>Use a full-size photographic calculator face with a live display, with the <b>mouse</b> or the <b>computer keyboard</b>.</li>
   <li>Watch the <b>stack, storage registers, memory, matrices and program</b> live in the <i>Registers &amp; Program</i> panel (register inspector).</li>
   <li>Edit HP-15C matrices A–E in a spreadsheet-style <b>Matrix Editor</b>, and paste from or copy to Excel, LibreOffice Calc or Google Sheets.</li>
+  <li>Load <b>HP-15C Modules</b> (built-in <b>Aviation Pac v2.2</b> and <b>Finance Pac</b>) with full on-screen keyboard overlays, automatic per-module memory persistence, and bundled PDF manuals.</li>
   <li><b>Save and open calculator memory files</b> (2048-byte memory images), and keep the calculator’s memory automatically between launches.</li>
   <li><b>Edit programs</b> on the HP-15C and HP-16C: copy, cut, delete and paste program steps, paste a program listing from text, and build a set of programs from several files.</li>
   <li><b>Import and export HP-15C programs</b> in the <code>.15c</code> format of Torsten Manz’s HP-15C Simulator.</li>
   <li>Document a program (title, description, label, register and flag notes, per-step comments) and <b>export it as a PDF</b> or as a text listing.</li>
   <li><b>Read and write the memory of your real calculator over USB</b>, with an automatic backup and a read-back check.</li>
+  <li><b>Read and write firmware on your real Voyager CE calculator (HP-12C CE, HP-15C CE, HP-16C CE) over USB</b>, with 2-pass verified reads, mandatory pre-write backups, strict bootloader protection, byte-for-byte write verification, and automatic backup recovery.</li>
 </ul>
 
-<div class="note"><b>No firmware is included.</b> Neither the app nor the source code contains HP firmware. You supply the firmware <code>.bin</code> file of your own calculator (about 112 KB). See <a href="#firmware">chapter 12</a> for where to get it. Using firmware is at your own responsibility.</div>
+<div class="note" style="margin:6pt 0; padding:5pt 8pt;"><b>No firmware is included.</b> Neither VoyagerCalc nor its source code contains any HP firmware. You supply your own 112 KB firmware <code>.bin</code> file, or read it directly from your own Voyager CE calculator using VoyagerCalc’s built-in <b>Read Firmware from Calculator</b> wizard (see <a href="#firmware-usb">chapter 12</a>).</div>
 
-<div class="warn"><b>Hardware verification.</b> USB reading and writing with a real calculator has been checked by the author on Linux and Windows 11 ARM (with a real HP-15C). The <b>Windows x64 build has not been tested on real x64 hardware</b>. Automated test results and remaining limitations are listed in the release preparation report. Please report problems on the GitHub project.</div>
-
-<h3>What's new in 0.7.9</h3>
-<ul>
-  <li><b>Click the 12/15/16 logo to switch the calculator model.</b> On a multi-model firmware, clicking the model badge (the small 12C / 15C / 16C plate at the top right of the calculator) switches to the next calculator image of that firmware (12C ▸ 15C ▸ 16C ▸ 12C, or the images the firmware has). There is no dialog and no drop-down. The logo is a click area of its own, separate from the keys, so a click on it never presses a key. The <span class="menu">Model</span> menu still works as before.</li>
-  <li><b>Each model keeps its own memory.</b> Switching with the logo keeps the programs, registers and settings of each model: switching back brings them back. Firmware builds with separate memory for each mode (the 206-slot multi builds) keep this themselves; for firmware whose own switch clears memory, VoyagerCalc keeps each model’s memory for you.</li>
-  <li><b>Newer multi-model firmware builds are recognised.</b> The HP-12C Multi builds <b>F2F2</b>, <b>F3F3</b> and <b>F4F4</b> are known, and a later build of the same kind is recognised from the image itself instead of from a fixed list, so it loads, runs, saves and reloads without an “Unknown firmware” warning. As before, no firmware is included: you supply the firmware file of your own calculator.</li>
-</ul>
-<h3>What was new in 0.7.8</h3>
-<ul>
-  <li><b>Program editing on the HP-15C and HP-16C</b> (stock and 206 slots): select program steps in <i>Registers &amp; Program</i> and <b>Copy</b>, <b>Cut</b>, <b>Delete</b> or <b>Paste After Step</b>; <b>Copy as HP-15C Simulator Text</b>. See <a href="#editing">chapter 8</a>.</li>
-  <li><b>Paste Program Text</b> window: paste or type a listing (VoyagerCalc’s own copied steps, <i>Export Listing as Text</i>, HP-15C Simulator <code>.15c</code> files, listings with keycodes, or key names only). Every line is checked before anything is keyed in, with the line number of any error and a <i>Choose…</i> list where a key name fits more than one step. A memory gauge shows whether the result fits.</li>
-  <li><b>Insert Program File(s)…</b>: add several program files one after another to build a set of programs. Clashing digit labels are renumbered automatically (with their GTO / GSB); letter labels only when you tick the box.</li>
-  <li>Each edit is keyed in through the calculator’s own firmware and checked; if anything goes wrong the memory is put back. <b>Undo / Redo</b> keep 20 levels.</li>
-  <li>The memory file format is unchanged. The HP-12C is not supported by program editing yet.</li>
-</ul>
-<h3>What was new in 0.7.7</h3>
-<ul>
-  <li><b>Two HP-16C memory layouts only:</b> stock (29 slots, 203 bytes) and extended <b>206 slots</b> (EAEA, C9C9, ECEC; R0–R720 at word size 16). The intermediate 176-slot layout of earlier extended builds is gone: it is no longer detected, offered in a menu or used as a conversion target. On those retired builds (B3B3–B7B7, E3E3 16C mode, E8E8, E9E9) keys and display still work, but 16C memory files, USB 16C memory and the inspector are refused with a message; update the calculator to EAEA, C9C9 or ECEC. Old 16C memory files from those builds can be converted to 206 slots (B3B3 files excepted) with the small Python script <code>tools/convert_16c_memory.py</code> that comes with VoyagerCalc (see 10.2 Memory files). An unknown 16C firmware is recognised as stock or 206 slots from its code; if that is not possible VoyagerCalc asks you to choose in <span class="menu">Model ▸ 16C inspector layout</span> and never guesses.</li>
-  <li><b>48 MHz runs at full speed.</b> When the calculator’s own speed setting (Service menu, key 5) is 48 MHz, a running program is no longer held to the 48 MHz instruction budget: it runs as fast as your computer allows. The calculator’s clock, timers, auto power-off and the idle calculator stay in real time. The 48 MHz setting itself is unchanged, and 4 and 12 MHz still run at their real speed.</li>
-  <li><b>Two more 206-slot firmwares in the catalogue:</b> the HP-15C CE 3-ROM <b>C9C9</b> (15.0 / 15.2 / 16C) and the HP-12C Multi <b>ECEC</b> (12C / 15.2 / 16C). Their 16C mode always uses the 206-slot layout (R0–R720 at word size 16), each mode keeps its own memory, and the <span class="menu">Model</span> menu uses their model picker keys (top-row positions 2/3, 4/5 and 6/7). Before, VoyagerCalc did not recognise them, and refused 206-slot memory files.</li>
-  <li><b>Your 16C layout choice counts when you open a memory file.</b> If you pick a layout in <span class="menu">Model ▸ 16C inspector layout</span>, opening or reading a 16C memory file now uses that layout as the target instead of the one detected from the firmware. A short note says so.</li>
-</ul>
-<h3>What was new in 0.7.6</h3>
-<ul>
-  <li><b>HP-16C CE Enhanced firmware EAEA</b> (206 register slots). The register inspector lists <b>R0–R720</b> at word size 16, and 180 registers at word size 64. The program listing and the memory-pool bar use the same layout.</li>
-  <li><b>Firmware catalogue.</b> Thirteen known version codes in 0.7.6 (stock, Path-C, the 15C 3-ROM, Multi and Enhanced, including EAEA) choose the 16C memory layout, the model-switch keys and whether each mode keeps its own memory.</li>
-  <li><b>Automatic memory-layout detection.</b> Opening a 2 KB HP-16C memory file recognised the HP-16C layouts of that time and converted when that was safe (0.7.8 keeps only stock and 206 slots). There is no layout dialog. The file format is unchanged: no layout tag, and the constant at byte +7F0 stays <code>AF5439FED967BC12</code>. A file that could be more than one layout (a blank image can) stays in the layout of the firmware you have open, and a short note says so. <b>Save Backup First</b> is still on the confirmation, and <b>Undo Load</b> on that note puts the emulator’s previous memory back. The <span class="menu">Model</span> menu is still how you choose 12C, 15C or 16C.</li>
-</ul>
-<h3>What was new in 0.7.5</h3>
-<ul>
-  <li><b>HP-16C CE Enhanced firmware (E9E9) support:</b> the <span class="menu">Model</span> menu now switches correctly between <b>16C</b> and <b>15C (15.2)</b> on this firmware (its model picker shows “16 15.2”, so the 16C is on key 1 and 15.2 on key 3). Before, choosing the 16C pressed the wrong key and the calculator stayed in 15.2. On this firmware each mode keeps its own memory, so switching does not clear it.</li>
-</ul>
-<h3>What was new in 0.7.4</h3>
-<ul>
-  <li><b>View ▸ Show Calculator Back</b> (<kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>⌘</kbd><kbd>B</kbd>): a separate, resizable window with a photograph of the back of the HP-15C or HP-16C (see <a href="#back">“The calculator’s back”</a>).</li>
-  <li><b>GTO from the program listing:</b> right-click a program line ▸ <i>GTO nnn</i> moves the program pointer there.</li>
-  <li><b>Register commands from the inspector:</b> right-click a storage register for RCL, STO, STO+ − × ÷, RCL+ − × ÷ and x≷, keyed exactly as on the calculator (see <a href="#regmenu">“Register context menu”</a>).</li>
-  <li><b>New HP-15C and HP-16C face photos</b> (sharper, same key areas) and new photos of the backs. Calculator photographs (front and back) by Warren Young.</li>
-  <li>The user manual is now included in every download (DMG, zips, Windows installer and Linux tarballs).</li>
-</ul>
-<h3>What was new in 0.7.3</h3>
-<ul>
-  <li><b>Register inspector:</b> the stack is now listed I, LAST X, T, Z, Y, X from top to bottom.</li>
-  <li><b>New HP-15C and HP-16C face photos</b> with a grey blank display and re-measured key areas. Calculator photographs by Warren Young.</li>
-  <li><b>File menu cleanup:</b> program import/export (<code>.15c</code>) is available only for the HP-15C; on the 12C and 16C the items are disabled (“HP-15C only”).</li>
-  <li>The macOS app is distributed from the same GitHub release, Developer ID signed, notarized and stapled.</li>
-</ul>
-<p class="small">Earlier changes, briefly: 0.7.2 added <code>.15c</code> program import/export and a new 16C face; 0.7.1 added the Matrix Editor, Paste/Copy Matrix, <i>Click f/g Labels</i>, <i>Key Click Sound</i>, real-time-only speed (Turbo mode removed; program speed now matches a real 15C CE) and 16C memory-file layout checks; 0.7.0 was the first Linux and Windows release with the inspector, PDF documentation export, memory files and the USB link.</p>
-
-<h3>About this manual</h3>
-<p>This manual describes VoyagerCalc 0.7.9 as found in its README, installation guides and source code for the 0.7.9 release (December 2026). Menu names are given as <span class="menu">Menu ▸ Item</span>. Shortcuts are written for Windows/Linux as <kbd>Ctrl</kbd>; on macOS use <kbd>⌘</kbd> instead. Operating the calculators themselves (RPN, programming, matrix and integer functions) is covered by HP’s owner’s handbooks for the HP-15C and HP-16C and is not repeated here.</p>
+<h3 style="margin-top:5pt;">About this manual</h3>
+<p>This manual describes VoyagerCalc 1.1.1 for macOS, Windows, and Linux. Menu names are written as <span class="menu">Menu ▸ Item</span>. Keyboard shortcuts are written for Windows and Linux using <kbd>Ctrl</kbd>; on macOS use <kbd>⌘</kbd> instead. Operating the calculators themselves (RPN, programming, matrix, financial and integer functions) is covered by HP’s owner’s handbooks and is not repeated here.</p>
 
 <!-- ============ 2 REQUIREMENTS ============ -->
 <h1 id="req">2. System requirements</h1>
 <table class="grid">
 <thead><tr><th>Platform</th><th>Requirement</th><th>Download</th></tr></thead>
 <tbody>
-<tr><td><b>macOS</b></td><td>macOS 14 (Sonoma) or newer.<span class="fn">From the app’s deployment target (macOS 14.0) in the source.</span></td><td><code>VoyagerCalc-0.7.9-macOS.dmg</code> or <code>…-macOS.zip</code></td></tr>
-<tr><td><b>Windows</b></td><td>Windows 10 or 11, 64-bit. <b>x64</b> build for Intel/AMD PCs (also runs on Windows on ARM, more slowly, through emulation); <b>arm64</b> build for Windows on ARM (for example Windows 11 in Parallels on an Apple Silicon Mac). No administrator rights needed.</td><td><code>VoyagerCalc-0.7.9-windows-x64-setup.exe</code> / <code>…-x64.zip</code><br><code>VoyagerCalc-0.7.9-windows-arm64-setup.exe</code> / <code>…-arm64.zip</code></td></tr>
-<tr><td><b>Linux</b></td><td>64-bit desktop, <b>Debian 13 / Ubuntu 24.04 or newer</b>, x86_64 (Intel/AMD) or arm64. Qt 6.8 is bundled: no other software has to be installed.</td><td><code>VoyagerCalc-0.7.9-linux-x86_64.tar.gz</code><br><code>VoyagerCalc-0.7.9-linux-arm64.tar.gz</code></td></tr>
+<tr><td><b>macOS</b></td><td>macOS 14 (Sonoma) or newer, Universal (Apple Silicon &amp; Intel). Signed with Apple Developer ID, notarized and stapled.</td><td><code>VoyagerCalc-1.1.1-macOS.dmg</code><br><code>VoyagerCalc-1.1.1-macOS.zip</code></td></tr>
+<tr><td><b>Windows</b></td><td>Windows 10 or 11, 64-bit. <b>x64</b> build for Intel/AMD PCs; <b>arm64</b> build for Windows on ARM. Signed installers (no administrator rights needed) and portable zip archives.</td><td><code>VoyagerCalc-1.1.1-windows-x64-setup.exe</code> / <code>…-x64.zip</code><br><code>VoyagerCalc-1.1.1-windows-arm64-setup.exe</code> / <code>…-arm64.zip</code></td></tr>
+<tr><td><b>Linux</b></td><td>64-bit desktop, <b>Debian 13 / Ubuntu 24.04 or newer</b>, x86_64 (Intel/AMD) or arm64. Qt 6.8 is bundled: no extra runtime libraries are required.</td><td><code>VoyagerCalc-1.1.1-linux-x86_64.tar.gz</code><br><code>VoyagerCalc-1.1.1-linux-arm64.tar.gz</code></td></tr>
 </tbody></table>
 <p><b>Also needed:</b></p>
 <ul>
-  <li>The <b>firmware file</b> (<code>.bin</code>, about 112 KB) for your calculator: official HP firmware or one of the extended firmware builds (see <a href="#firmware">chapter 12</a>).</li>
-  <li><i>Optional:</i> your real HP-12C/15C/16C CE and a USB cable, to transfer memory between the calculator and the app. On Windows no driver is needed (the standard Windows HID driver is used); on Linux the installer adds a small udev rule.</li>
+  <li>The <b>firmware file</b> (<code>.bin</code>, 112 KB) for your calculator — supplied by you or read directly from your own Voyager CE calculator over USB (see <a href="#firmware-usb">chapter 12</a> and <a href="#firmware">chapter 14</a>).</li>
+  <li><i>Optional (memory transfer):</i> your real HP-12C/15C/16C CE and a standard USB cable to transfer memory between the calculator and the app. On Windows the standard HID driver is used; on Linux the installer adds the required udev rule.</li>
+  <li><i>Optional (firmware read/write):</i> a USB programming cable connected to the 6-pin programming connector inside the calculator’s battery compartment (see <a href="#firmware-usb">chapter 12</a>).</li>
 </ul>
-<p>All downloads are attached to the GitHub release <b>v0.7.9</b>:<br><a href="https://github.com/Divasson2/VOyagerCalcLinux/releases/tag/v0.7.9">github.com/Divasson2/VOyagerCalcLinux/releases/tag/v0.7.9</a></p>
+<p>All downloads are attached to the GitHub release <b>v1.1.1</b>:<br><a href="https://github.com/Divasson2/VOyagerCalcLinux/releases/tag/v1.1.1">github.com/Divasson2/VOyagerCalcLinux/releases/tag/v1.1.1</a></p>
 
 <!-- ============ 3 INSTALL ============ -->
 <h1 id="install">3. Installation</h1>
@@ -128,15 +86,15 @@
 <table class="grid">
 <thead><tr><th>System</th><th>Command (run in the download folder)</th></tr></thead>
 <tbody>
-<tr><td>Linux</td><td><code>sha256sum -c --ignore-missing SHA256SUMS</code><br>Expected output: <code>VoyagerCalc-0.7.9-linux-x86_64.tar.gz: OK</code></td></tr>
-<tr><td>macOS (Terminal)</td><td><code>shasum -a 256 -c --ignore-missing SHA256SUMS</code><br>or <code>shasum -a 256 VoyagerCalc-0.7.9-macOS.dmg</code> and compare by eye</td></tr>
-<tr><td>Windows (PowerShell)</td><td><code>Get-FileHash .\VoyagerCalc-0.7.9-windows-x64-setup.exe -Algorithm SHA256</code><br>then compare the hash (case does not matter) with the line in <code>SHA256SUMS</code></td></tr>
+<tr><td>Linux</td><td><code>sha256sum -c --ignore-missing SHA256SUMS</code><br>Expected output: <code>VoyagerCalc-1.1.1-linux-x86_64.tar.gz: OK</code></td></tr>
+<tr><td>macOS (Terminal)</td><td><code>shasum -a 256 -c --ignore-missing SHA256SUMS</code><br>or <code>shasum -a 256 VoyagerCalc-1.1.1-macOS.dmg</code> and compare by eye</td></tr>
+<tr><td>Windows (PowerShell)</td><td><code>Get-FileHash .\VoyagerCalc-1.1.1-windows-x64-setup.exe -Algorithm SHA256</code><br>then compare the hash (case does not matter) with the line in <code>SHA256SUMS</code></td></tr>
 </tbody></table>
 <p>The checksums of each release are published in its <code>SHA256SUMS</code> file (see <a href="#appendix-sums">Appendix A</a>). If a checksum does not match, delete the file and download it again.</p>
 
 <h2 id="install-mac">3.2 macOS</h2>
 <ol>
-  <li>Download <code>VoyagerCalc-0.7.9-macOS.dmg</code> (or the <code>.zip</code>) from the release page.</li>
+  <li>Download <code>VoyagerCalc-1.1.1-macOS.dmg</code> (or the <code>.zip</code>) from the release page.</li>
   <li>Open the <code>.dmg</code> and drag <b>VoyagerCalc</b> into your <b>Applications</b> folder (from the <code>.zip</code>: double-click to unpack, then move the app to Applications).</li>
   <li>Start VoyagerCalc from Applications or Launchpad.</li>
 </ol>
@@ -146,21 +104,21 @@
 <p><b>Choose the build:</b> <b>arm64</b> for a Windows-on-ARM computer, <b>x64</b> for an Intel/AMD PC.</p>
 <h3>Option A – installer (easiest)</h3>
 <ol>
-  <li>Double-click <code>VoyagerCalc-0.7.9-windows-x64-setup.exe</code> (or <code>…-arm64-setup.exe</code>).</li>
+  <li>Double-click <code>VoyagerCalc-1.1.1-windows-x64-setup.exe</code> (or <code>…-arm64-setup.exe</code>).</li>
   <li>It installs <b>for your user only</b> and needs <b>no administrator rights</b>. The program goes to <code>%LOCALAPPDATA%\Programs\VoyagerCalc</code>.</li>
   <li>The installer adds a Start menu folder <b>VoyagerCalc</b> with <i>VoyagerCalc</i>, <i>VoyagerCalc USB Test</i> and <i>Uninstall VoyagerCalc</i>.</li>
 </ol>
 <h3>Option B – portable zip (no installation)</h3>
 <ol>
-  <li>Right-click <code>VoyagerCalc-0.7.9-windows-x64.zip</code> (or <code>…-arm64.zip</code>) and choose <b>Extract All…</b>.</li>
+  <li>Right-click <code>VoyagerCalc-1.1.1-windows-x64.zip</code> (or <code>…-arm64.zip</code>) and choose <b>Extract All…</b>.</li>
   <li>Open the extracted folder and double-click <code>VoyagerCalc.exe</code>.</li>
 </ol>
 <p>The Windows programs and installers are code-signed with Azure Artifact Signing. If SmartScreen still shows a warning, see <a href="#ts-win">Troubleshooting</a>.</p>
 
 <h2 id="install-linux">3.4 Linux</h2>
 <ol>
-  <li><b>Download</b> the tarball for your computer: <code>VoyagerCalc-0.7.9-linux-x86_64.tar.gz</code> (Intel/AMD) or <code>…-linux-arm64.tar.gz</code> (ARM).</li>
-  <li><b>Unpack</b> it (right-click ▸ Extract, or <code>tar xzf VoyagerCalc-0.7.9-linux-*.tar.gz</code>).</li>
+  <li><b>Download</b> the tarball for your computer: <code>VoyagerCalc-1.1.1-linux-x86_64.tar.gz</code> (Intel/AMD) or <code>…-linux-arm64.tar.gz</code> (ARM).</li>
+  <li><b>Unpack</b> it (right-click ▸ Extract, or <code>tar xzf VoyagerCalc-1.1.1-linux-*.tar.gz</code>).</li>
   <li>In the new folder, run <code>./install.sh</code> as your <b>normal user</b> (not with <code>sudo</code>; it asks for the password itself when needed).
     <ul>
       <li>It checks that the package matches your CPU (x86_64 or arm64) and that the program can start on your system.</li>
@@ -197,12 +155,15 @@
 <!-- ============ 5 MODEL ============ -->
 <h1 id="model">5. Choosing the HP-16C or the HP-15C</h1>
 <p>The model you get is decided by the <b>firmware file</b>: an HP-16C CE firmware starts an HP-16C, an HP-15C CE firmware an HP-15C. Choose the firmware for the calculator you want with <span class="menu">File ▸ Choose Firmware…</span> (or drop the <code>.bin</code> on the window). Switching to another firmware first saves the memory of the firmware that is running, so each firmware keeps its own memory.</p>
-<h3>Multi-model firmware: the Model menu</h3>
-<p>Some firmware builds contain several calculator images (“multi-model builds”). Then the <span class="menu">Model</span> menu lists them, for example <b>12C</b>, <b>15C</b>, <b>15C (15.2)</b> and <b>16C</b>, and you can switch between them.</p>
+<h3>Multi-model firmware: the Model menu and logo badge</h3>
+<p>Some firmware builds contain several calculator images (“multi-model builds”). You can switch between them in two ways:</p>
 <ul>
-  <li><b>Switching clears the calculator’s memory</b> (programs, registers and settings), as on the calculator. VoyagerCalc asks first and offers to save a backup.</li>
-  <li><b>HP-16C CE Enhanced (E9E9)</b> has two images, <b>16C</b> and <b>15C (15.2)</b>. Here <b>each mode keeps its own memory</b>: switching brings back the other mode’s programs, registers and settings, and the menu says “Each mode keeps its own memory”.</li>
-  <li><b>15C (15.2)</b> is the HP-15C’s double-memory mode, which has more registers than the standard 15C mode.</li>
+  <li><b>Click the model badge</b> (the small 12C / 15C / 16C plate at the top right of the calculator face) to cycle to the next calculator image in the firmware (for example 12C ▸ 15C ▸ 16C ▸ 12C). The badge has its own click area separate from the keys, so clicking it never presses a key.</li>
+  <li>Use the <span class="menu">Model</span> menu, which lists every image in the firmware (for example <b>12C</b>, <b>15C</b>, <b>15C (15.2)</b> and <b>16C</b>).</li>
+</ul>
+<ul>
+  <li><b>Each model keeps its own memory:</b> switching models preserves that model’s programs, registers and settings, and switching back restores them automatically.</li>
+  <li><b>15C (15.2)</b> is the HP-15C’s double-memory mode, providing more registers than the standard 15C mode.</li>
   <li>With a single-model firmware the menu shows only that model; with HP’s original 12C firmware it says “HP’s original firmware has no model switch”.</li>
 </ul>
 <h3>On macOS</h3>
@@ -294,7 +255,7 @@
 <h3>Views</h3>
 <p>Three buttons choose what is shown: <b>Both</b>, <b>Registers</b> or <b>Program</b>. The choice is remembered. The section headers stay pinned at the top while you scroll.</p>
 <h3>Stack</h3>
-<p>Listed from top to bottom as <b>I, LAST X, T, Z, Y, X</b> (since 0.7.3). On the 12C the section is “Stack and financial registers”. On the 16C, integers carry a base suffix (<i>h</i>, <i>o</i>, <i>b</i>, <i>d</i>) with the decimal value below; long binary numbers are grouped in fours. In complex mode on the 15C, a value is shown as <i>a + bi</i>.</p>
+<p>Listed from top to bottom as <b>I, LAST X, T, Z, Y, X</b>. On the 12C the section is “Stack and financial registers”. On the 16C, integers carry a base suffix (<i>h</i>, <i>o</i>, <i>b</i>, <i>d</i>) with the decimal value below; long binary numbers are grouped in fours. In complex mode on the 15C, a value is shown as <i>a + bi</i>.</p>
 <h3>Memory and matrices (HP-15C)</h3>
 <ul>
   <li><b>Memory</b>: a bar of the 15C’s memory pool with the <code>g MEM</code> figures, showing how the registers are shared between storage registers, matrices and program.</li>
@@ -329,7 +290,7 @@
 
 <!-- ============ 8 PROGRAM EDITING ============ -->
 <h1 id="editing">8. Editing programs (HP-15C and HP-16C)</h1>
-<p>Since 0.7.8 the program listing in <i>Registers &amp; Program</i> can be edited like a text: select steps, copy, cut, delete and paste them, paste a listing from a text, or insert program files. It works on the HP-15C (15.0 and 15.2) and the HP-16C (stock and 206 slots). The <b>HP-12C is not supported yet</b>; there the items are greyed out. Editing is also greyed out while a program runs.</p>
+<p>The program listing in <i>Registers &amp; Program</i> can be edited like a text: select steps, copy, cut, delete and paste them, paste a listing from a text, or insert program files. It works on the HP-15C (15.0 and 15.2) and the HP-16C (stock and 206 slots). A program can have up to 999 lines. The <b>HP-12C is not supported yet</b>; there the items are greyed out. Editing is also greyed out while a program runs.</p>
 
 <h2 id="ed-select">8.1 Selecting steps</h2>
 <ul>
@@ -386,7 +347,7 @@
 <p><span class="menu">Edit ▸ Undo</span> and <span class="menu">Redo</span> (<kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>; <kbd>⌘</kbd><kbd>Z</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>Z</kbd>) step back and forward through the last <b>20</b> program edits; the menu item names the edit (<i>Undo Paste</i>, <i>Undo Cut</i>…). Undo puts back the whole memory and program notes as they were before the edit. If you have changed the calculator since (registers, settings, program keyed by hand), VoyagerCalc asks first, because those later changes would be lost. Opening a memory file or clearing the program notes empties the undo list; after a switch of model or firmware an earlier edit can no longer be undone.</p>
 
 <h2 id="ed-write">8.8 Getting the program into your real calculator</h2>
-<p>Editing changes only the emulated calculator. Nothing is sent to a real calculator until you use <span class="menu">Calculator ▸ Real Calculator (USB) ▸ Write to Calculator…</span> (<a href="#usb">10.5</a>), which backs up the calculator first and asks for confirmation. You can also save the result with <span class="menu">File ▸ Save Memory File…</span>; the memory file format is unchanged.</p>
+<p>Editing changes only the emulated calculator. Nothing is sent to a real calculator until you use <span class="menu">Calculator ▸ Real Calculator (USB) ▸ Write to Calculator…</span> (<a href="#usb">11.5</a>), which backs up the calculator first and asks for confirmation. You can also save the result with <span class="menu">File ▸ Save Memory File…</span>; the memory file format is unchanged.</p>
 
 <!-- ============ 8 MATRIX EDITOR ============ -->
 <h1 id="matrix">9. HP-15C Matrix Editor</h1>
@@ -404,19 +365,75 @@
 </ul>
 
 <!-- ============ 9 FILES ============ -->
-<h1 id="files">10. Saving and loading state</h1>
-<h2>10.1 Automatic continuous memory</h2>
+<!-- ============ 10 MODULES ============ -->
+<h1 id="modules">10. HP-15C Modules</h1>
+<p>When VoyagerCalc is running an <b>HP-15C</b> firmware image (standard 15C or 15C (15.2)), you can load ready-to-use application packs from the <span class="menu">Modules</span> menu. Each module pairs three components into a single switchable environment:</p>
+<ul>
+  <li>A dedicated <b>2 KB application memory file</b> (<code>.vcmem</code>) containing the module’s pre-loaded programs and registers.</li>
+  <li>An <b>on-screen keyboard overlay</b> that renders the module’s yellow and blue subroutine labels directly onto the HP-15C calculator face.</li>
+  <li>A <b>bundled PDF manual</b> that opens directly from the <span class="menu">Modules</span> menu.</li>
+</ul>
+<p>When running an HP-12C or HP-16C firmware image, the <span class="menu">Modules</span> menu is disabled and shows <i>Available for HP-15C images</i>.</p>
+
+<h2 id="mod-builtin">10.1 Built-in modules</h2>
+<p>VoyagerCalc includes two complete HP-15C modules ready to use:</p>
+<ul>
+  <li><b>Aviation Pac (v2.2)</b> — Flight planning and navigation routines, including Great Circle distance and initial course, intermediate latitude, crosswind / headwind / tailwind components, pressure and density altitude, ISA deviation, Mach and true airspeed conversions, unit conversions (temperature, pressure, length, distance), fuel check, and total flight time. Includes a bundled <b>49-page PDF user manual</b>.</li>
+  <li><b>Finance Pac</b> — Financial and calendar calculations, including time-value-of-money (<code>n</code>, <code>i</code>, <code>PV</code>, <code>PMT</code>, <code>FV</code>), net present value (<code>NPV</code>), percent of total (<code>%T</code>), add/subtract tax (<code>+TAX</code>, <code>-TAX</code>), weighted mean (<code>wx̄</code>), days between dates (<code>DDAYS</code>), future/past date (<code>DATE+</code>), day of week, and Julian date conversions. Includes a bundled <b>4-page PDF cheat sheet</b>.</li>
+</ul>
+
+<figure class="overlay-fig">
+  <img src="img/aviation-pac-overlay.png" alt="HP-15C Aviation Pac v2.2 keyboard overlay">
+  <figcaption>HP-15C with the Aviation Pac (v2.2) module active, showing its yellow (GSB A–E, GSB 0–9) and blue (GSB .4–.9) overlay labels.</figcaption>
+</figure>
+
+<figure class="overlay-fig">
+  <img src="img/finance-pac-overlay.png" alt="HP-15C Finance Pac keyboard overlay">
+  <figcaption>HP-15C with the Finance Pac module active, showing its yellow (GSB A–E, GSB 0, 6–9) and blue (GSB .1, .5, .6, .8, .9) overlay labels.</figcaption>
+</figure>
+
+<h2 id="mod-use">10.2 Loading, using, and unloading a module</h2>
+<ol>
+  <li><b>Load a module:</b> open <span class="menu">Modules</span> and choose <b>Aviation Pac</b> or <b>Finance Pac</b>.</li>
+  <li><b>Choose whether to back up your current memory:</b> before switching away from your regular HP-15C memory, VoyagerCalc shows a 3-button confirmation dialog so your programs and registers are never lost:
+    <ul>
+      <li><b>Save Backup &amp; Load…</b> — saves a backup copy of your current calculator memory to a file, then loads the module.</li>
+      <li><b>Load Without Backup</b> — loads the module immediately. Your standard HP-15C memory is still kept separately and restored when you unload the module.</li>
+      <li><b>Cancel</b> — keeps your current calculator memory and does not load the module.</li>
+    </ul>
+  </li>
+  <li><b>Run module routines using the overlay labels:</b> the overlay shows each routine’s label in <b>yellow</b> above the key or in <b>blue</b> on the lower face of the key:
+    <ul>
+      <li><b>Yellow labels</b> run primary subroutine labels: <kbd>GSB</kbd> <kbd>A</kbd>–<kbd>E</kbd> (the top-left row) and <kbd>GSB</kbd> <kbd>0</kbd>–<kbd>9</kbd> (the digit keys).</li>
+      <li><b>Blue labels</b> run decimal-prefixed subroutine labels: <kbd>GSB</kbd> <kbd>.</kbd> <kbd>0</kbd>–<kbd>9</kbd> (for example <kbd>GSB</kbd> <kbd>.</kbd> <kbd>4</kbd>–<kbd>9</kbd> in Aviation Pac and <kbd>GSB</kbd> <kbd>.</kbd> <kbd>1</kbd>, <kbd>5</kbd>, <kbd>6</kbd>, <kbd>8</kbd>, <kbd>9</kbd> in Finance Pac).</li>
+      <li>The active module’s exact legend is always displayed right inside the <span class="menu">Modules</span> menu. You can either key the <kbd>GSB</kbd> sequence on the calculator or click the yellow or blue overlay label directly on the face when <span class="menu">View ▸ Click f/g Labels</span> is enabled.</li>
+    </ul>
+  </li>
+  <li><b>Unload a module:</b> choose <span class="menu">Modules ▸ None (Standard HP-15C)</span> to remove the overlay and return to your regular HP-15C memory.</li>
+</ol>
+
+<div class="note"><b>Automatic per-module memory persistence:</b> each module keeps its own working memory separately from your standard HP-15C memory and from other modules. Any registers, data, or changes you enter while using a module are saved automatically whenever you switch modules, return to <i>None (Standard HP-15C)</i>, or quit VoyagerCalc.</div>
+
+<h2 id="mod-manage">10.3 Bundled manuals and resetting module memory</h2>
+<ul>
+  <li><b>Open the bundled PDF manual:</b> while a module is active, choose <span class="menu">Modules ▸ Open Aviation Pac Manual…</span> or <span class="menu">Modules ▸ Open Finance Pac Manual…</span> (<span class="menu">Modules ▸ Open &lt;Module&gt; Manual…</span>). The PDF opens in your system’s default PDF viewer.</li>
+  <li><b>Reset a module to its original state:</b> choose <span class="menu">Modules ▸ Reset Module Memory</span> to replace the active module’s working memory with its fresh supplied <code>.vcmem</code> file. VoyagerCalc asks for confirmation and lets you save a backup first.</li>
+  <li><b>Open the modules folder:</b> choose <span class="menu">Modules ▸ Open Modules Folder…</span> to view the local modules directory in your file manager.</li>
+</ul>
+
+<h1 id="files">11. Saving and loading state</h1>
+<h2>11.1 Automatic continuous memory</h2>
 <p>Like the real calculator, VoyagerCalc keeps its memory: when you quit, the calculator’s state is saved, and the next launch continues where you left off. The state is stored per firmware in the data folder (see <a href="#first">chapter 4</a>). <span class="menu">Calculator ▸ Reset Calculator (clears memory)…</span> restarts the calculator without the saved memory and also clears the program notes.</p>
 
-<h2>10.2 Memory files</h2>
+<h2>11.2 Memory files</h2>
 <ul>
   <li><span class="menu">File ▸ Save Memory File…</span> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) saves the whole calculator memory (programs, registers and settings), a 2048-byte image. The default endings are <code>.bin12c</code>, <code>.bin15c</code> and <code>.bin16c</code>, but you can type any ending.</li>
   <li><span class="menu">File ▸ Open Memory File…</span> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) loads one. The file is checked by its <b>content</b>, not its ending; the older endings <code>.12c</code>, <code>.15c</code>, <code>.16c</code> and <code>.12cmem</code> still open.</li>
   <li>Before loading, VoyagerCalc test-loads the memory and asks for confirmation (you can save a backup of the current memory first). If the memory belongs to another model or mode, it says so — for example that it needs the 15C (15.2) double-memory mode, or that it fits another model in the Model menu.</li>
-  <li><b>HP-16C memory files</b> come in two layouts of the same 2048 bytes: stock (203 bytes, 29 registers) and extended 206 slots (EAEA, C9C9, ECEC; R0–R720 at word size 16). VoyagerCalc detects the layout and converts when that is safe. Files from earlier intermediate extended builds (176 slots) do not open; convert them first with <code>tools/convert_16c_memory.py</code>, included in the Linux and Windows packages (the <code>tools</code> folder of the installation) and next to the app in the Mac download: <code>python3 convert_16c_memory.py OLD.16c</code> writes <code>OLD-206.16c</code> and keeps the original. It needs Python 3.8 or newer; <code>--help</code> lists the options, and <code>--from stock</code> converts a stock file. There is no layout dialog, and the file is not tagged. A blank or sparse file can match more than one layout; it is then left as the firmware you have open, and a short note says so. <b>Undo Load</b> on that note restores the emulator’s previous memory. You can still choose <b>Save Backup First</b>.</li>
+  <li><b>HP-16C memory files</b> come in two layouts of the same 2048 bytes: stock (203 bytes, 29 registers) and extended 206 slots (EAEA, C9C9, ECEC; R0–R720 at word size 16). VoyagerCalc detects the layout and converts when that is safe. 176-slot HP-16C memory files do not open directly; convert them first with <code>tools/convert_16c_memory.py</code>, included in the Linux and Windows packages (the <code>tools</code> folder of the installation) and next to the app in the Mac download: <code>python3 convert_16c_memory.py OLD.16c</code> writes <code>OLD-206.16c</code> and keeps the original. It needs Python 3.8 or newer; <code>--help</code> lists the options, and <code>--from stock</code> converts a stock file. There is no layout dialog, and the file is not tagged. A blank or sparse file can match more than one layout; it is then left as the firmware you have open, and a short note says so. <b>Undo Load</b> on that note restores the emulator’s previous memory. You can still choose <b>Save Backup First</b>.</li>
 </ul>
 
-<h2>10.3 Program notes and documentation</h2>
+<h2>11.3 Program notes and documentation</h2>
 <ul>
   <li><span class="menu">File ▸ Program Info…</span> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd>): title, author, model, number of steps, a <b>description</b> (a line starting with <code>##</code> is a heading, <code>-</code> a bullet), and the program’s <b>labels</b> (where defined, where called from), <b>registers</b> and <b>flags</b>, each with a field for your notes. Buttons: <i>Save Notes…</i>, <i>Export PDF…</i>, <i>Done</i>.</li>
   <li><span class="menu">File ▸ Save Program Notes…</span> / <span class="menu">Open Program Notes…</span>: notes are saved as a <code>.voyagerdoc</code> file (JSON, the same format on Mac, Windows and Linux). A notes file saved next to a memory file (for example <code>FinancePac.15c.voyagerdoc</code>) is found automatically when that memory file is opened. <span class="menu">Clear Program Notes</span> clears them.</li>
@@ -424,16 +441,16 @@
   <li><span class="menu">File ▸ Export Listing as Text…</span>: the same as a plain-text file.</li>
 </ul>
 
-<h2>10.4 HP-15C program files (.15c)</h2>
+<h2>11.4 HP-15C program files (.15c)</h2>
 <ul>
   <li>Both items are available only for the HP-15C; on the 12C and 16C they are greyed out (“HP-15C only”).</li>
-  <li><span class="menu">File ▸ Import Program (.15c)…</span> reads a program in the file format of <b>Torsten Manz’s HP-15C Simulator</b>, keys it into the emulated calculator and checks the result. It replaces the program and its notes; registers, matrices and settings are kept. If the program does not fit, memory is left unchanged.</li>
-  <li><span class="menu">File ▸ Export Program (.15c)…</span> writes a file the simulator opens directly.</li>
+  <li><span class="menu">File ▸ Import Program (.15c)…</span> reads a program in the file format of <b>Torsten Manz’s HP-15C Simulator</b>, keys it into the emulated calculator and checks the result. It replaces the program and its notes; registers, matrices and settings are kept. If the program does not fit, memory is left unchanged. A <code>.15c</code> program can have up to 999 lines.</li>
+  <li><span class="menu">File ▸ Export Program (.15c)…</span> writes a file the simulator opens directly. A program longer than 999 lines cannot be written as a <code>.15c</code> file.</li>
   <li>To <b>add</b> a <code>.15c</code> program to the one in memory instead of replacing it, use <span class="menu">Edit ▸ Insert Program File(s)…</span> (<a href="#editing">chapter 8</a>).</li>
   <li>These items are for the <b>HP-15C only</b>; on the 12C and 16C they are disabled.</li>
 </ul>
 
-<h2 id="usb">10.5 Transferring memory with your real calculator (USB)</h2>
+<h2 id="usb">11.5 Transferring memory with your real calculator (USB)</h2>
 <ol>
   <li>Connect the calculator by USB, <b>turn it off</b>, hold <b>f</b> and <b>ENTER</b>, press <b>ON</b> (the display stays blank: USB mode).</li>
   <li>Use <span class="menu">Calculator ▸ Real Calculator (USB)</span>:
@@ -448,23 +465,88 @@
 <div class="warn">If the calculator holds a different model’s memory than the emulator runs, writing will most likely make the calculator show <b>Pr Error</b> and clear its memory — VoyagerCalc warns you. A memory that uses the 15C (15.2) double memory needs the calculator to be set to 15C (15.2) mode first (turn it off, hold g and ENTER, press ON, 4, then the key under 15.2), otherwise it shows Error 10.</div>
 <p>In a virtual machine, connect the calculator’s USB device to the guest system (in Parallels: <i>Devices ▸ USB &amp; Bluetooth</i>), not to the host.</p>
 
-<!-- ============ 10 MENUS ============ -->
-<h1 id="menus">11. Menu reference</h1>
+<!-- ============ 11 FIRMWARE USB ============ -->
+<h1 id="firmware-usb">12. Reading and writing calculator firmware (USB)</h1>
+<p>VoyagerCalc includes built-in guided wizards to <b>read (back up)</b> firmware from a real Voyager CE calculator and <b>write (flash)</b> firmware back to it over USB on <b>macOS, Windows, and Linux</b>. Supported models are the <b>HP-12C CE</b>, <b>HP-15C CE</b>, and <b>HP-16C CE</b>.</p>
+
+<div class="note"><b>No firmware is included with VoyagerCalc.</b> You always supply your own 112 KB <code>.bin</code> firmware file or read the firmware directly from your own calculator.</div>
+
+<h2 id="fw-safety">12.1 Safety guarantees and preparation</h2>
+<ul>
+  <li><b>Bootloader protection:</b> VoyagerCalc only reads or writes the 112 KB firmware area (<code>0x04000</code>–<code>0x1FFFF</code>). The calculator’s built-in SAM-BA bootloader (<code>0x00000</code>–<code>0x03FFF</code>) is never touched, erased, or unlocked.</li>
+  <li><b>Fresh batteries required for writing:</b> Weak batteries can cause a brown-out while writing flash memory. Before writing firmware, fit <b>two fresh CR2032 batteries (≥ 3.0 V)</b> in the calculator.</li>
+  <li><b>Close other flashing tools:</b> Close any other serial or flashing application (such as SAM-BA or <code>bossac</code>) that could hold the calculator’s USB serial port open.</li>
+</ul>
+
+<h2 id="fw-connect">12.2 Connecting the calculator in programming mode (SAM-BA)</h2>
+<p>Firmware reading and writing uses the <b>USB programming cable</b> connected to your computer and to the <b>6-pin programming connector</b> inside the calculator’s battery compartment (not the normal USB memory-transfer mode).</p>
+<ol>
+  <li>Connect the USB programming cable between your computer and the 6-pin connector inside the battery compartment.</li>
+  <li>Put the calculator into programming mode using the buttons on the cable box:
+    <ol>
+      <li>Press and hold <b>ERASE</b> on the cable box.</li>
+      <li>While still holding <b>ERASE</b>, press and hold <b>RESET</b> for about 1 second, then release <b>RESET</b>.</li>
+      <li>Release <b>ERASE</b>.</li>
+    </ol>
+  </li>
+  <li>The calculator’s screen stays blank — this is normal in programming mode.</li>
+</ol>
+<p>VoyagerCalc scans serial ports automatically every second and verifies the calculator’s <b>ATSAM4LC2C</b> microcontroller before enabling the next step. On Linux, if your user account does not yet have serial port access, the wizard offers a permission-fix button to configure serial permissions (<code>dialout</code> / udev rule).</p>
+
+<h2 id="fw-read">12.3 Reading firmware from your calculator (backup)</h2>
+<p>Choose <span class="menu">Calculator ▸ Read Firmware from Calculator…</span> (on macOS, under the <b>Calculator Firmware (SAM-BA)</b> section of the <span class="menu">Calculator</span> menu).</p>
+<ol>
+  <li><b>Step 1 — Choose Calculator Model:</b> select <b>HP-12C CE</b>, <b>HP-15C CE</b>, or <b>HP-16C CE</b>, connect the programming cable, and click <b>Next: Enter Programming Mode →</b>.</li>
+  <li><b>Step 2 — Enter Programming Mode:</b> follow the 3-step ERASE/RESET sequence on the cable box. Once VoyagerCalc confirms <i>Calculator found in programming mode — ATSAM4LC2C verified</i>, click <b>Read Firmware Now →</b>.</li>
+  <li><b>2-pass verification &amp; save:</b> VoyagerCalc reads the calculator’s 112 KB flash memory <b>twice</b> and compares both passes byte for byte to confirm an exact match, identifies the firmware type and 4-hex-digit CE checksum, and saves a timestamped <code>.bin</code> backup into <code>Documents/VoyagerCalc Backups/Firmware/</code>. The bootloader is never touched.</li>
+  <li><b>Next steps:</b> click <b>Use this firmware in VoyagerCalc</b> to load the newly backed-up firmware straight into the emulator, or open its folder in Finder / File Explorer. To restart your calculator, press <b>RESET</b> on the cable box, then press <b>ON</b>.</li>
+</ol>
+
+<h2 id="fw-write">12.4 Writing firmware to your calculator</h2>
+<p>Choose <span class="menu">Calculator ▸ Write Firmware to Calculator…</span> (on macOS, under the <b>Calculator Firmware (SAM-BA)</b> section of the <span class="menu">Calculator</span> menu).</p>
+<ol>
+  <li><b>Step 1 — Prepare Calculator &amp; Battery Check:</b> fit two fresh CR2032 batteries (≥ 3.0 V), tick <i>I have fitted fresh batteries (≥ 3.0 V) in the calculator</i>, and click <b>Next: Enter Programming Mode →</b>.</li>
+  <li><b>Step 2 — Enter Programming Mode:</b> put the calculator into programming mode using ERASE/RESET on the cable box. Once the chip is verified, click <b>Next: Choose Firmware File →</b>.</li>
+  <li><b>Step 3 — Choose &amp; Verify Firmware File (.bin):</b> VoyagerCalc defaults to the <b>firmware currently loaded in the emulator</b>. You can click <b>Choose Another .bin File…</b> to select any other 112 KB <code>.bin</code> file, and click <b>Use Current Firmware</b> at any time to switch back. VoyagerCalc shows the file size, detected firmware type, CE checksum, and SHA-256 hash, and warns if a file has a non-standard checksum.</li>
+  <li><b>Step 4 — Backup, Write &amp; Verify:</b> click <b>Backup &amp; Write Firmware Now</b>. Do not unplug the cable or close VoyagerCalc until the wizard finishes. During the operation, VoyagerCalc automatically:
+    <ul>
+      <li><b>Prevents system sleep and blocks closing the window</b> while flash memory is being written.</li>
+      <li><b>Reads and verifies a 2-pass backup</b> of the calculator’s existing firmware and saves it to <code>Documents/VoyagerCalc Backups/Firmware/</code> before erasing or writing a single byte.</li>
+      <li><b>Writes only the 112 KB firmware area</b> (<code>0x04000</code>–<code>0x1FFFF</code>), strictly protecting the bootloader (<code>0x00000</code>–<code>0x03FFF</code>).</li>
+      <li><b>Verifies every written byte</b> by reading the flash back and comparing it against the source file.</li>
+    </ul>
+  </li>
+</ol>
+
+<div class="warn">
+  <b>Automatic recovery if writing fails:</b> If an error occurs during writing or verification, your verified pre-write backup is already safely saved on disk and VoyagerCalc shows a <b>Write the Backup Again</b> button so you can restore your previous firmware immediately.
+</div>
+
+<h3>After writing firmware</h3>
+<ol>
+  <li>Press <b>RESET</b> on the cable box, then press <b>ON</b> on the calculator.</li>
+  <li><code>Pr Error</code> is normal after flashing — press any key to clear it.</li>
+  <li>To confirm the firmware checksum on the calculator: turn the calculator off, hold <kbd>g</kbd> + <kbd>ENTER</kbd>, press <kbd>ON</kbd>, then press <kbd>2</kbd>. The display should show the expected 4-hex-digit CE checksum.</li>
+</ol>
+
+<!-- ============ 12 MENUS ============ -->
+<h1 id="menus">13. Menu reference</h1>
 <table class="grid menus">
 <thead><tr><th>Menu</th><th>Items (Windows / Linux; the Mac app has the same functions)</th></tr></thead>
 <tbody>
 <tr><td><b>File</b></td><td>Open Memory File… · Save Memory File… · Program Info… · Open Program Notes… · Save Program Notes… · Export Program Documentation (PDF)… · Export Listing as Text… · Import Program (.15c)… · Export Program (.15c)… · PDF Paper Size (A4 / US Letter) · Clear Program Notes · Choose Firmware… · Quit</td></tr>
 <tr><td><b>Edit</b></td><td>Undo / Redo (program edits; the item names the edit, e.g. <i>Undo Paste</i>) · Cut · Copy · Copy as HP-15C Simulator Text (HP-15C) · Paste After Step · Delete Steps · Paste Program Text… · Insert Program File(s)…<br><i>Mac also:</i> Select All · Paste Matrix…. In a text field (Program Info, Matrix Editor, Paste Program Text) the Mac’s Cut / Copy / Paste / Undo act on the text as usual.</td></tr>
 <tr><td><b>View</b></td><td>Registers &amp; Program · Show Key Help · Show Calculator Back · Click f/g Labels · Key Click Sound</td></tr>
-<tr><td><b>Calculator</b></td><td>ON / OFF (Esc) · Reset Calculator (clears memory)… · Matrix Editor… · Real Calculator (USB) ▸ Read from Calculator / Write to Calculator… / Save Calculator Memory to File… / Fix USB Permissions… (Linux)<br><i>Mac also:</i> Keyboard, Face, Log USB Traffic, Show USB Log in Finder</td></tr>
+<tr><td><b>Calculator</b></td><td>ON / OFF (Esc) · Reset Calculator (clears memory)… · Matrix Editor… · Real Calculator (USB) ▸ Read from Calculator / Write to Calculator… / Save Calculator Memory to File… / Fix USB Permissions… (Linux) · Read Firmware from Calculator… · Write Firmware to Calculator…<br><i>Mac also:</i> Keyboard, Face, Log USB Traffic, Show USB Log in Finder</td></tr>
 <tr><td><b>Model</b></td><td>The calculator images in the firmware (12C, 15C, 15C (15.2), 16C). On the 16C also: 16C inspector layout (decoding only) and USB 16C layout (from the calculator’s self-test)</td></tr>
+<tr><td><b>Modules</b></td><td><i>HP-15C only:</i> None (Standard HP-15C) · Aviation Pac · Finance Pac · active module GSB legend · Open &lt;Module&gt; Manual… · Reset Module Memory · Open Modules Folder…</td></tr>
 <tr><td><b>Keys</b></td><td>Service Menu · USB Mode · Memory Reset… · Self-Test · Continuous Self-Test · Keyboard Test · Swap Decimal Point and Comma · Release Held Keys</td></tr>
-<tr><td><b>Help</b></td><td>Show USB Log · About VoyagerCalc (version, firmware name and checksum, licences and credits). On the Mac, About is in the VoyagerCalc application menu.</td></tr>
+<tr><td><b>Help</b></td><td>Show USB Log · About VoyagerCalc (version, firmware name and checksum, licence and credits). On the Mac, About is in the VoyagerCalc application menu.</td></tr>
 </tbody></table>
 <p class="small">Command-line options (Linux, and <code>VoyagerCalc-cli.exe</code> on Windows): <code>--version</code>, <code>--usb-selftest</code>, <code>--print-udev-rule</code> (Linux).</p>
 
-<!-- ============ 11 FIRMWARE ============ -->
-<h1 id="firmware">12. Firmware and the real HP-15C CE / HP-16C CE</h1>
+<!-- ============ 13 FIRMWARE ============ -->
+<h1 id="firmware">14. Firmware and the real HP-15C CE / HP-16C CE</h1>
 <p>The HP Collector’s Edition calculators contain an ARM Cortex-M4 microcontroller. Its firmware imitates HP’s original “Nut” processor, which runs the original calculator program. VoyagerCalc’s emulator core (plain C11, no third-party or HP code) imitates <b>the ARM chip</b>: it executes each instruction of your firmware file as the chip would. As a result:</p>
 <ul>
   <li>The emulated calculator <b>behaves as the firmware says</b> — functions, display, flags, memory layout, and the extras of extended firmware builds (such as extended memory, menus or a stopwatch where the firmware has them).</li>
@@ -472,52 +554,57 @@
   <li>Memory files are the same 2048-byte memory images the real calculator holds, so memory can move between the app and the calculator over USB.</li>
 </ul>
 <h3>Program capacity</h3>
-<p>How many program steps fit is decided by the <b>firmware and its memory mode</b>, exactly as on the calculator — the app does not add its own limit. Program files exchanged through <i>Import / Export Program (.15c)</i> hold <b>up to 999 steps</b> (steps 001–999, the HP-15C Simulator’s limit). What actually fits the HP-15C depends on its memory: in the standard 15.0 mode at most 448 one-byte steps, in the 15.2 double-memory mode more. VoyagerCalc checks this before and while it keys a program in.</p>
-<h3>Where to get firmware</h3>
-<p>The Calculator Store keeps pages with firmware downloads and links:</p>
+<p>A program in VoyagerCalc can have <b>up to 999 lines</b>. How many of those lines fit also depends on the <b>firmware and its memory mode</b>, exactly as on the calculator. What actually fits the HP-15C depends on its memory: in the standard 15.0 mode at most 448 one-byte steps, in the 15.2 double-memory mode more. VoyagerCalc checks this before and while it keys a program in. Program files exchanged through <i>Import / Export Program (.15c)</i> hold up to 999 lines.</p>
+<h3>Obtaining a firmware file</h3>
+<p>VoyagerCalc does not include any HP firmware. To obtain a <code>.bin</code> file for use in VoyagerCalc:</p>
 <ul>
-  <li>Official HP firmware: <a href="https://www.thecalculatorstore.com/c/resources-and-links/official-hp-calculator-firmware">thecalculatorstore.com/c/resources-and-links/official-hp-calculator-firmware</a></li>
-  <li>Extended firmware (HP-15C CE C8C8, HP-16C CE extended (EAEA, C9C9, ECEC), HP-12C CE multi E6E6, …): <a href="https://www.thecalculatorstore.com/c/resources-and-links/hp-calculator-test-firmware">thecalculatorstore.com/c/resources-and-links/hp-calculator-test-firmware</a></li>
-  <li>Simulators and emulators: <a href="https://www.thecalculatorstore.com/c/resources-and-links/simulators-and-emulators">thecalculatorstore.com/c/resources-and-links/simulators-and-emulators</a></li>
+  <li><b>Read it directly from your own calculator:</b> use <span class="menu">Calculator ▸ Read Firmware from Calculator…</span> (see <a href="#fw-read">section 12.3</a>) to save a verified 112 KB <code>.bin</code> backup of the firmware installed on your HP-12C CE, HP-15C CE, or HP-16C CE.</li>
+  <li><b>Use your own firmware file:</b> load an official HP firmware <code>.bin</code> file or a community-developed extended firmware <code>.bin</code> file (such as multi-model or extended-memory builds) via <span class="menu">File ▸ Choose Firmware…</span>.</li>
 </ul>
 
-<!-- ============ 12 TROUBLESHOOTING ============ -->
-<h1 id="trouble">13. Troubleshooting</h1>
-<h2 id="ts-mac">13.1 macOS – Gatekeeper</h2>
-<p>The 0.7.9 Mac app is Developer ID signed, notarized and stapled, so macOS should open it normally. If macOS still refuses to open it:</p>
+<!-- ============ 14 TROUBLESHOOTING ============ -->
+<h1 id="trouble">15. Troubleshooting</h1>
+<h2 id="ts-mac">15.1 macOS – Gatekeeper</h2>
+<p>VoyagerCalc 1.1.1 for macOS is Developer ID signed, notarized and stapled, so macOS should open it normally. If macOS still refuses to open it:</p>
 <ul>
   <li>Make sure you downloaded it from the official GitHub release and that its checksum matches <code>SHA256SUMS</code> (<a href="#verify">3.1</a>).</li>
   <li>Move the app into <b>Applications</b> before opening it.</li>
   <li>Open <b>System Settings ▸ Privacy &amp; Security</b> and click <b>Open Anyway</b> next to the VoyagerCalc message, or Control-click the app and choose <b>Open</b>.</li>
 </ul>
-<h2 id="ts-win">13.2 Windows – SmartScreen</h2>
-<p>The Windows builds are code-signed (Azure Artifact Signing), so Windows should not show an “unknown publisher” warning. If SmartScreen shows <b>“Windows protected your PC”</b>, click <b>More info</b>, then <b>Run anyway</b>.</p>
-<p>On a Windows-on-ARM computer, use the arm64 build; the x64 build also runs there, but more slowly.</p>
-<h2 id="ts-linux">13.3 Linux – dependencies and installer</h2>
+<h2 id="ts-win">15.2 Windows – SmartScreen</h2>
+<p>The Windows builds are code-signed with trusted timestamps, so Windows should not show an “unknown publisher” warning. If SmartScreen shows <b>“Windows protected your PC”</b>, click <b>More info</b>, then <b>Run anyway</b>.</p>
+<p>On a Windows-on-ARM computer, use the arm64 build; the x64 build also runs there through emulation, but more slowly.</p>
+<h2 id="ts-linux">15.3 Linux – dependencies and installer</h2>
 <ul>
-  <li>VoyagerCalc bundles Qt 6.8 and needs a <b>64-bit Debian 13 / Ubuntu 24.04 or newer</b>. If <code>install.sh</code> says “VoyagerCalc cannot start on this system”, your system is too old (it prints the reason); please tell the author which system you have.</li>
+  <li>VoyagerCalc bundles Qt 6.8 and needs a <b>64-bit Debian 13 / Ubuntu 24.04 or newer</b>. If <code>install.sh</code> says “VoyagerCalc cannot start on this system”, your system libraries are too old (it prints the reason).</li>
   <li>“This package is for arm64 computers, and this computer is x86_64” (or the reverse): download the other tarball.</li>
   <li>“Please run this as your normal user (without sudo)”: run <code>./install.sh</code> without sudo.</li>
   <li>“Please unpack the whole .tar.gz first”: extract the complete archive and run the script from inside the extracted folder.</li>
   <li>If VoyagerCalc does not appear in the menu, start it with <code>~/.local/opt/VoyagerCalc/bin/voyagercalc</code>. For a detailed log run <code>./install.sh --verbose</code> and look at <code>~/.local/share/voyagercalc/install.log</code>.</li>
 </ul>
-<h2>13.4 USB connection problems</h2>
+<h2>15.4 USB memory transfer problems</h2>
 <ul>
   <li><b>No access (Linux):</b> choose <span class="menu">Calculator ▸ Real Calculator (USB) ▸ Fix USB Permissions…</span>. If no password window can open, VoyagerCalc shows one line to paste into a terminal. Then unplug and replug the calculator and put it in USB mode again.</li>
   <li><b>Linux self-test:</b> run <code>voyagercalc --usb-selftest</code> in a terminal. It lists USB devices, says whether the calculator is there, whether you may use it and whether another program holds it, and tries the read in several ways (a step that never returns is shown as STUCK).</li>
   <li><b>Windows self-test:</b> with the calculator in USB mode, double-click <b>VoyagerCalc USB Test.bat</b> (Start menu or program folder); the result is saved as <code>VoyagerCalc-USB-Test.txt</code> on your Desktop.</li>
   <li><b>USB log:</b> <span class="menu">Help ▸ Show USB Log</span> shows every USB step, with Copy, Save… and Clear (Linux file: <code>~/.local/share/VoyagerCalc/usb.log</code>). On the Mac: <span class="menu">Calculator ▸ Log USB Traffic</span> and <span class="menu">Show USB Log in Finder</span>.</li>
-  <li>Attach the self-test output or log to an issue on GitHub.</li>
 </ul>
-<h2>13.5 Other messages</h2>
+<h2>15.5 Firmware Read / Write (SAM-BA) problems</h2>
 <ul>
-  <li><b>“Choose a firmware file first”</b>: no firmware is loaded yet; choose your <code>.bin</code>.</li>
-  <li><b>Menu items greyed out</b>: many items need a running calculator; Matrix Editor and <code>.15c</code> import/export need the HP-15C; Show Calculator Back needs the HP-15C or HP-16C; in the inspector, register commands the model lacks are greyed out; with HP’s original 12C firmware the inspector, memory files and USB memory transfer are unavailable.</li>
+  <li><b>Calculator not detected in programming mode:</b> make sure the 6-pin programming cable is firmly seated inside the battery compartment, close any other flashing tool (such as SAM-BA or <code>bossac</code>), and repeat the 3-step sequence (hold <b>ERASE</b>, hold <b>RESET</b> for 1 second, release <b>RESET</b>, release <b>ERASE</b>). The screen must stay blank.</li>
+  <li><b>Normal USB mode detected instead:</b> the calculator is connected in normal USB HID mode rather than SAM-BA programming mode. Use the programming cable and the ERASE/RESET sequence described in <a href="#fw-connect">section 12.2</a>.</li>
+  <li><b>Serial port permission denied (Linux):</b> click the wizard’s permission-fix button to grant serial port access, then unplug and replug the cable.</li>
+  <li><b>Write error or verification mismatch:</b> check that both CR2032 batteries are fresh (≥ 3.0 V), do not move the 6-pin connector, and click <b>Write the Backup Again</b> to restore your pre-write backup if needed.</li>
+</ul>
+<h2>15.6 Other messages</h2>
+<ul>
+  <li><b>“Choose a firmware file first”</b>: no firmware is loaded yet; choose your <code>.bin</code> file or read it from your calculator.</li>
+  <li><b>Menu items greyed out</b>: many items need a running calculator; Matrix Editor, Modules, and <code>.15c</code> import/export need the HP-15C; Show Calculator Back needs the HP-15C or HP-16C; in the inspector, register commands the model lacks are greyed out; with HP’s original 12C firmware the inspector, memory files and USB memory transfer are unavailable.</li>
   <li><b>A memory file “may not fit”</b>: it is probably for another model or memory mode; follow the suggestion in the message (for example switch to 15C (15.2) in the Model menu).</li>
 </ul>
 
-<!-- ============ 13 UNINSTALL ============ -->
-<h1 id="uninstall">14. Uninstalling</h1>
+<!-- ============ 15 UNINSTALL ============ -->
+<h1 id="uninstall">16. Uninstalling</h1>
 <table class="grid">
 <thead><tr><th>System</th><th>How to remove</th><th>Your data (kept)</th></tr></thead>
 <tbody>
@@ -526,47 +613,30 @@
 <tr><td>Linux</td><td>Run <code>~/.local/opt/VoyagerCalc/uninstall.sh</code>. It removes the program, menu entry, icon and command link, and offers to remove the USB udev rule (a password window may open; leaving the rule is harmless — or remove it with <code>sudo rm /etc/udev/rules.d/99-voyagercalc.rules</code>).</td><td><code>~/.local/share/VoyagerCalc</code></td></tr>
 <tr><td>macOS</td><td>Quit VoyagerCalc and move it from Applications to the Trash.</td><td>The app’s sandbox container under <code>~/Library/Containers/</code></td></tr>
 </tbody></table>
-<p>Your firmware, saved calculator state and notes stay in the data folder after uninstalling; delete that folder too if you want them gone. Backups made by <i>Write to Calculator</i> are in <code>Documents/VoyagerCalc Backups</code>.</p>
+<p>Your firmware, saved calculator state and notes stay in the data folder after uninstalling; delete that folder too if you want them gone. Memory backups made by <i>Write to Calculator</i> and firmware backups made by <i>Read / Write Firmware</i> are kept in <code>Documents/VoyagerCalc Backups</code> (firmware backups under <code>Documents/VoyagerCalc Backups/Firmware/</code>).</p>
 
-<!-- ============ 14 LICENCE ============ -->
-<h1 id="licence">15. Licence and credits</h1>
-<p>VoyagerCalc is free software under the <b>MIT License</b>. Copyright © 2026 José González Divassón (repository: Divasson2).</p>
-<div class="licence">
-<p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
-<p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
-<p>THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
-</div>
+<!-- ============ 16 LICENCE ============ -->
+<h1 id="licence">17. Licence, credits and project links</h1>
+<p>VoyagerCalc is free and open-source software distributed under the <b>MIT License</b>. The full licence text is included in the source repositories and application packages.</p>
 <h3>Credits and third-party components</h3>
 <ul>
   <li><b>HP-15C and HP-16C calculator photographs (front and back) by Warren Young.</b></li>
-  <li>Key-cap font by Eric Rechlin; seven-segment display font by Torsten Manz (HP15C Simulator Font © 2005 Torsten Manz, Freeware). Both are embedded in the exported program PDFs.</li>
+  <li>Key-cap font by Eric Rechlin; seven-segment display font by Torsten Manz (HP15C Simulator Font, Freeware). Both are embedded in the exported program PDFs.</li>
   <li>The <code>.15c</code> program format is that of Torsten Manz’s HP-15C Simulator.</li>
   <li>The Linux and Windows apps use the Qt toolkit under the LGPL v3 (included as shared libraries).</li>
-  <li>No HP firmware is included. VoyagerCalc is not affiliated with, endorsed by or sponsored by HP Inc.; model numbers are used only to say which firmware the app works with.</li>
+  <li>No HP firmware is included. VoyagerCalc is not made, supported, or endorsed by HP Inc. or its licensees; model numbers are used solely to indicate firmware compatibility.</li>
 </ul>
-
-<!-- ============ 15 LINKS ============ -->
-<h1 id="links">16. Links</h1>
-<h3>The Calculator Store</h3>
-<ul>
-  <li>Shop home: <a href="https://www.thecalculatorstore.com/">www.thecalculatorstore.com</a></li>
-  <li>VoyagerCalc for Mac: <a href="https://www.thecalculatorstore.com/c/resources-and-links/voyagercalc-for-mac">thecalculatorstore.com/c/resources-and-links/voyagercalc-for-mac</a></li>
-  <li>VoyagerCalc for Linux and Windows: <a href="https://www.thecalculatorstore.com/c/resources-and-links/voyagercalc-for-linux-and-windows">thecalculatorstore.com/c/resources-and-links/voyagercalc-for-linux-and-windows</a></li>
-  <li>HP-16C CE: <a href="https://www.thecalculatorstore.com/c/hp16c-ce">thecalculatorstore.com/c/hp16c-ce</a> · All calculators: <a href="https://www.thecalculatorstore.com/c/calculators">thecalculatorstore.com/c/calculators</a></li>
-  <li>Resources &amp; Links: <a href="https://www.thecalculatorstore.com/c/resources-and-links">thecalculatorstore.com/c/resources-and-links</a></li>
-  <li>Firmware pages: see <a href="#firmware">chapter 12</a>.</li>
-</ul>
-<h3>Project</h3>
+<h3>Project links</h3>
 <ul>
   <li>Linux / Windows source and all releases: <a href="https://github.com/Divasson2/VOyagerCalcLinux">github.com/Divasson2/VOyagerCalcLinux</a></li>
-  <li>Release 0.7.9: <a href="https://github.com/Divasson2/VOyagerCalcLinux/releases/tag/v0.7.9">github.com/Divasson2/VOyagerCalcLinux/releases/tag/v0.7.9</a></li>
-  <li>Mac app source: <a href="https://github.com/Divasson2/VoyagerCalc">github.com/Divasson2/VoyagerCalc</a></li>
+  <li>Release 1.1.1: <a href="https://github.com/Divasson2/VOyagerCalcLinux/releases/tag/v1.1.1">github.com/Divasson2/VOyagerCalcLinux/releases/tag/v1.1.1</a></li>
+  <li>macOS / iOS source: <a href="https://github.com/Divasson2/VoyagerCalc">github.com/Divasson2/VoyagerCalc</a></li>
   <li>Report a problem: GitHub issues on the project page (attach the USB self-test output or USB log for USB problems).</li>
 </ul>
 
 <!-- ============ APPENDIX ============ -->
-<h1 id="appendix-sums">Appendix A. SHA-256 checksums of release 0.7.9</h1>
-<p>Every release comes with a <code>SHA256SUMS</code> file on its release page, which lists the checksum of each download. Always use the <code>SHA256SUMS</code> file downloaded from the release page.</p>
+<h1 id="appendix-sums">Appendix A. SHA-256 checksums of release 1.1.1</h1>
+<p>Every release includes a <code>SHA256SUMS</code> file on its release page listing the SHA-256 checksum of each download. Always verify downloads against the <code>SHA256SUMS</code> file from the release page.</p>
 <table class="sums">
 {{SUMS}}
 </table>

@@ -204,6 +204,13 @@ bool Machine::isEnhanced16C152(const std::vector<int> &images) {
     return has(160) && has(152) && !has(120) && !has(150);
 }
 
+bool Machine::is15CVariant(int v) { return v == 150 || v == 151 || v == 152 || v == 153; }
+
+bool Machine::isTriple152(const std::vector<int> &images) {
+    auto has = [&](int v) { return std::find(images.begin(), images.end(), v) != images.end(); };
+    return has(151) && has(152) && has(153);
+}
+
 bool Machine::keepsMemoryOnModelSwitch() const {
     if (auto p = calc.knownFirmware()) return p->perModeSlots;
     return false;
@@ -214,8 +221,8 @@ int Machine::modelMenuKey(int v, const std::vector<int> &images) {
     if (isEnhanced16C152(images)) {
         switch (v) { case 160: return 1; case 152: return 3; default: return -1; }
     }
-    // Multi / 15C 3-ROM: "12 15.2  16" / "15 15.2  16" -> 1, 3, 5.
-    switch (v) { case 120: case 150: return 1; case 152: return 3; case 160: return 5; default: return -1; }
+    // Multi / 15C 3-ROM / triple 15.2: "12 15.2  16" / "15 15.2  16" / "15.1 15.2 15.3" -> 1, 3, 5.
+    switch (v) { case 120: case 150: case 151: return 1; case 152: return 3; case 160: case 153: return 5; default: return -1; }
 }
 
 int Machine::modelMenuKey(int v) {
@@ -247,19 +254,34 @@ QString Machine::variantName(int v) {
     switch (v) {
     case 120: return QStringLiteral("12C");
     case 150: return QStringLiteral("15C");
+    case 151: return QStringLiteral("15.1");
     case 152: return QStringLiteral("15C (15.2)");
+    case 153: return QStringLiteral("15.3");
     case 160: return QStringLiteral("16C");
     default: return QString::number(v);
     }
 }
 
+QString Machine::imageName(int v, const std::vector<int> &images) {
+    if (isTriple152(images) || std::find(images.begin(), images.end(), 151) != images.end()
+        || std::find(images.begin(), images.end(), 153) != images.end() || v == 151 || v == 153) {
+        switch (v) {
+        case 151: return QStringLiteral("15.1");
+        case 152: return QStringLiteral("15.2");
+        case 153: return QStringLiteral("15.3");
+        default: break;
+        }
+    }
+    return variantName(v);
+}
+
 void Machine::switchModel(int v) {
     if (std::find(images_.begin(), images_.end(), v) == images_.end() || images_.size() <= 1)
-        throw Error(QStringLiteral("This firmware has no %1 image.").arg(variantName(v)));
+        throw Error(QStringLiteral("This firmware has no %1 image.").arg(imageName(v, images_)));
     releaseAll();
     switchVariant(v);
     if (variant() != v)
-        throw Error(QStringLiteral("The calculator did not switch to the %1; it is running as the %2.").arg(variantName(v), variantName(variant())));
+        throw Error(QStringLiteral("The calculator did not switch to the %1; it is running as the %2.").arg(imageName(v, images_), imageName(variant(), images_)));
 }
 
 void Machine::perform(KeyChord c) {
@@ -305,7 +327,7 @@ Machine::MemoryCheck Machine::checkMemory(const QByteArray &mem, const QByteArra
         int changed = 0;
         for (int i = kMemoryStart; i < kMemoryEnd; ++i) if (mem[i] != after[i]) ++changed;
         if (changed > 0) { r.kind = MemoryCheck::Changed; r.bytes = changed; return r; }
-        if ((variant == 150 || variant == 152) && shown != QLatin1String("running")) {
+        if (is15CVariant(variant) && shown != QLatin1String("running")) {
             m.powerOn();
             if (m.memoryStatus().contains(QStringLiteral("Error 10"))) { r.kind = MemoryCheck::NeedsMoreMemory; return r; }
         }

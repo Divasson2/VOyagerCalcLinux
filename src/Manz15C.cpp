@@ -242,7 +242,7 @@ QString Manz15CProgram::ReadError::message() const {
     case NotText: return u("The file is not a text file.");
     case InvalidLine: return u("Line %1 is not a program step (no keycodes between { and }): “%2”.").arg(line).arg(text);
     case UnknownStep: return u("Line %1 has keycodes the HP-15C does not know as a program step: {%2}.").arg(line).arg(text);
-    case TooManySteps: return u("The program has %1 steps; a program file holds at most 999.").arg(line);
+    case TooManySteps: return u("The program has %1 steps; a program holds at most 999 lines.").arg(line);
     }
     return {};
 }

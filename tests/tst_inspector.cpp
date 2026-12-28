@@ -116,6 +116,46 @@ private slots:
         QVERIFY(!s.isComplex());
         for (auto &x : s.pool->segments()) QVERIFY(x.kind != Pool15::Kind::Workspace);
     }
+    /// 15.2 programs can occupy more than 896 bytes (Nut registers below 0x80). The listing
+    /// must show every line, including after the memory image is saved and loaded again.
+    void longProgram152ListsPast896Bytes() {
+        VC_REQUIRE(fw_, "15C");
+        Machine &m = machine(152);
+        QByteArray img = vct::fixture("pool15/v152_40_dims_ABCDE.bin");
+        QCOMPARE(img.size(), 2048);
+        auto putPtr = [&](int addr, int reg, int pos) {
+            const int off = 0x70 + 8 * addr;
+            for (int i = 0; i < 8; ++i) img[off + i] = 0;
+            img[off] = char(reg);
+            img[off + 1] = char(pos);
+        };
+        auto putByte = [&](int i, char b) {
+            img[0x7E8 - 8 * (i / 7) + (i % 7)] = b;
+        };
+        const int nbytes = 1031;                 // mix49-976 is 976 steps / 1031 bytes
+        for (int i = 0; i < nbytes; ++i) putByte(i, char(0xF1));
+        const int end = nbytes - 1, reg = 0xFF - end / 7, pos = end % 7 + 1;
+        putPtr(0x16, reg, pos);
+        putPtr(0x17, reg, pos);
+        QVERIFY(reg < 0x80);
+        m.putMemory(img);
+        auto s = inspect(m.calc, true);
+        QVERIFY(s); QVERIFY(s->pool);
+        QCOMPARE(s->pool->programBytes, nbytes);
+        QCOMPARE(s->lines, nbytes);
+        QCOMPARE(int(s->program.size()), nbytes);
+        QCOMPARE(s->program.front().keys, QString("1"));
+        QCOMPARE(s->program.back().keys, QString("1"));
+        const QByteArray saved = m.memory(true);
+        m.putMemory(vct::fixture("pool15/v152_40_dims_ABCDE.bin"));
+        QCOMPARE(inspect(m.calc, true)->lines, 0);
+        m.putMemory(saved);
+        auto again = inspect(m.calc, true);
+        QVERIFY(again);
+        QCOMPARE(again->lines, nbytes);
+        QCOMPARE(int(again->program.size()), nbytes);
+        QCOMPARE(again->pool->programBytes, nbytes);
+    }
     void sixteenC() {
         QByteArray fw = vct::firmware16();
         VC_REQUIRE(fw, "16C");

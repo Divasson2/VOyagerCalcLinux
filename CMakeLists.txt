@@ -4,7 +4,7 @@
 # VoyagerCalc for Linux: Qt 6 front end around the C emulator core in core/.
 # Build:  cmake -S . -B build -G Ninja [-DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/gcc_64] && cmake --build build
 cmake_minimum_required(VERSION 3.21)
-project(VoyagerCalc VERSION 1.1.0 LANGUAGES C CXX)
+project(VoyagerCalc VERSION 1.1.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,6 +17,11 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Test)
+# llvm-mingw Qt kits from aqt can ship with zstd disabled. Host rcc 6.8 would otherwise emit
+# zstd-compressed resources that the Windows Qt libraries cannot register (undefined qResourceFeatureZstd).
+if(WIN32 AND DEFINED QT_FEATURE_zstd AND NOT QT_FEATURE_zstd)
+  set_source_files_properties(resources/voyagercalc.qrc PROPERTIES AUTORCC_OPTIONS "--no-zstd")
+endif()
 
 # --- the emulator core (plain C11) --------------------------------------
 set(CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/core")
@@ -107,7 +112,7 @@ function(vc_test name)
     set_target_properties(tst_${name} PROPERTIES WIN32_EXECUTABLE OFF)
   endif()
 endfunction()
-set(VC_TESTS facemodel emulator widget models machine inspector analysis document link portusb pdf app selftest speed matrix manz calcactions layout pool206 programtext programedit programui)
+set(VC_TESTS facemodel emulator widget models machine inspector analysis document link portusb pdf app selftest speed matrix manz calcactions layout pool206 programtext programedit programui triple152)
 add_executable(test_layout206 core/tests/test_layout206.c)
 target_link_libraries(test_layout206 PRIVATE voyagercore)
 add_test(NAME layout206 COMMAND test_layout206)
@@ -117,6 +122,17 @@ add_test(NAME pool206fw COMMAND test_pool206_fw)   # reads VC_FIRMWARE_DIR; skip
 add_executable(test_flash_samba core/tests/test_flash_samba.c)
 target_link_libraries(test_flash_samba PRIVATE voyagercore)
 add_test(NAME flash_samba COMMAND test_flash_samba)
+add_executable(test_triple152 core/tests/test_triple152.c)
+target_link_libraries(test_triple152 PRIVATE voyagercore)
+add_test(NAME core_triple152 COMMAND test_triple152)   # reads VC_FIRMWARE_DIR; catalogue checks always run
+# inspect.c plus a stubbed dump: 15.2 listings longer than 896 bytes, no firmware needed
+add_executable(test_prog15list core/tests/test_prog15list.c core/src/inspect.c)
+target_include_directories(test_prog15list PRIVATE "${CORE_DIR}/include" "${CORE_DIR}/src")
+if(NOT MSVC)
+  target_link_libraries(test_prog15list PRIVATE m)
+endif()
+add_test(NAME prog15list COMMAND test_prog15list)
+set_tests_properties(prog15list PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/core")
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME convert16c COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_convert_16c_memory.py)   # tools/convert_16c_memory.py

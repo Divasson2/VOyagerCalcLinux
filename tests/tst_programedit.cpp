@@ -127,6 +127,30 @@ private slots:
         QCOMPARE(after->registers[12].text, before->registers[12].text);
         QCOMPARE(after->stack[0].text, before->stack[0].text);
     }
+    /// 15.2 can hold a program longer than 896 bytes. Paste must keep every step, and the
+    /// listing must still show them after the memory is saved and loaded again.
+    void pasteLongProgram152Past896Bytes() {
+        QByteArray fw = vct::firmware15(); VC_REQUIRE(fw, "HP-15C");
+        Machine m; m.loadFirmware(fw); m.boot(nullptr);
+        if (m.variant() != 152) m.switchVariant(152);
+        std::vector<ProgStep> steps(897);
+        for (auto &s : steps) s.keys = QStringLiteral("1");
+        ProgramEntryReport r = enterProgram(m, steps);
+        QCOMPARE(r.steps, 897);
+        auto s = inspect(m.calc, true);
+        QVERIFY(s); QVERIFY(s->pool);
+        QCOMPARE(s->lines, 897);
+        QCOMPARE(int(s->program.size()), 897);
+        QVERIFY(s->pool->programBytes > 896);
+        const QByteArray saved = m.memory(true);
+        m.boot(nullptr);
+        if (m.variant() != 152) m.switchVariant(152);
+        m.putMemory(saved);
+        auto again = inspect(m.calc, true);
+        QVERIFY(again);
+        QCOMPARE(again->lines, 897);
+        QCOMPARE(int(again->program.size()), 897);
+    }
     void tooBigIsRefusedAndMemoryKept() {
         QByteArray fw = vct::firmware15(); VC_REQUIRE(fw, "HP-15C");
         Machine m; m.loadFirmware(fw); m.boot(nullptr);

@@ -59,6 +59,17 @@ private slots:
         QCOMPARE(Machine::modelMenuKey(160, enhanced), 1);
         QCOMPARE(Machine::modelMenuKey(152, enhanced), 3);
         QCOMPARE(Machine::modelMenuKey(120, enhanced), -1);
+        const std::vector<int> triple{151, 152, 153};
+        QVERIFY(Machine::isTriple152(triple));
+        QVERIFY(!Machine::isTriple152(threeRom));
+        QCOMPARE(Machine::modelMenuKey(151, triple), 1);
+        QCOMPARE(Machine::modelMenuKey(152, triple), 3);
+        QCOMPARE(Machine::modelMenuKey(153, triple), 5);
+        QCOMPARE(Machine::imageName(151, triple), QString("15.1"));
+        QCOMPARE(Machine::imageName(152, triple), QString("15.2"));
+        QCOMPARE(Machine::imageName(153, triple), QString("15.3"));
+        QCOMPARE(Machine::imageName(152, threeRom), QString("15C (15.2)"));
+        QCOMPARE(Machine::imageName(150, threeRom), QString("15C"));
     }
     void e9e9SwitchBothWays() {
         const QByteArray fw = vct::firmwareEnhanced16();
